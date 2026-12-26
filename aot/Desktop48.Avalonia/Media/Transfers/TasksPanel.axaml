@@ -1,0 +1,64 @@
+<UserControl x:Class="Desktop48.Media.TasksPanel" xmlns="https://github.com/avaloniaui"
+        xmlns:loc="using:Desktop48" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:media="using:Desktop48.Media"
+        Background="{DynamicResource CanvasBrush}"
+        Foreground="{DynamicResource Ink}" FontSize="13">
+    <UserControl.Resources>
+        <media:TransferTextConverter x:Key="TransferText"/>
+    </UserControl.Resources>
+    <Grid Margin="17" RowDefinitions="Auto,*,Auto">
+        <DockPanel Margin="0,0,0,14">
+            <Button Name="CloseTasks" DockPanel.Dock="Right" Classes="footerTool" Width="30" Height="30" Margin="6,0,0,0" Click="CloseClicked" Content="✕" ToolTip.Tip="{loc:Loc '关闭'}"/>
+            <Button Content="{loc:Loc '打开下载目录'}" DockPanel.Dock="Right" Classes="primary" Click="OpenDirectory"/>
+            <Button Content="{loc:Loc '清理记录'}" DockPanel.Dock="Right" Margin="0,0,8,0" Click="Clear" ToolTip.Tip="{loc:Loc '清理已结束的记录，保留文件'}"/>
+            <TextBlock Text="{loc:Loc '下载与录制'}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
+        <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding !#Tasks.ItemCount}">
+            <Border Width="55" Height="55" CornerRadius="28" Background="{DynamicResource Soft}">
+                <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="25" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+            </Border>
+            <TextBlock Text="{loc:Loc '暂无任务'}" Margin="0,14,0,6" FontSize="17" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+            <TextBlock Text="{loc:Loc '在播放器中选择下载或录制，即可在这里查看进度。'}" Foreground="{DynamicResource Muted}"/>
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="Tasks">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="media:Transfer">
+                        <Border Classes="card" Padding="12,11" Margin="0,0,6,8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Margin="0,0,12,0">
+                                    <DockPanel>
+                                        <Border Background="{DynamicResource RiskFill}" IsVisible="{Binding IsRecording}" CornerRadius="6" Padding="7,3" Margin="0,0,9,0">
+                                            <TextBlock Text="{Binding Kind, Converter={StaticResource TransferText}}" FontSize="12" Foreground="{DynamicResource Risk}"/>
+                                        </Border>
+                                        <Border Background="{DynamicResource Soft}" IsVisible="{Binding !IsRecording}" CornerRadius="6" Padding="7,3" Margin="0,0,9,0">
+                                            <TextBlock Text="{Binding Kind, Converter={StaticResource TransferText}}" FontSize="12" Foreground="{DynamicResource Accent}"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding Title}" ToolTip.Tip="{Binding Title}" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                    <ProgressBar Margin="0,10,0,6" Height="4" BorderThickness="0" Minimum="0" Maximum="100"
+                                                 CornerRadius="3" IsIndeterminate="{Binding Indeterminate}" Value="{Binding Percent,Mode=OneWay}"
+                                                 Foreground="{DynamicResource Accent}" Background="{DynamicResource Soft}"/>
+                                    <TextBlock Foreground="{DynamicResource Muted}" Text="{Binding Detail, Converter={StaticResource TransferText}}" TextWrapping="Wrap" FontSize="12"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Click="TaskAction" Content="{Binding ActionText, Converter={StaticResource TransferText}}"
+                                            IsEnabled="{Binding CanAct}" Classes="primary" Margin="0,0,6,0"/>
+                                    <Button Click="OpenDirectory" Content="{loc:Loc '目录'}" ToolTip.Tip="{Binding Folder}" Margin="0,0,6,0"/>
+                                    <Button Click="DeleteClick" Foreground="{DynamicResource Risk}" Content="{loc:Loc '删除'}" IsVisible="{Binding CanRemove}"
+                                            ToolTip.Tip="{Binding DeleteTip}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <TextBlock Grid.Row="2" Margin="0,12,0,0" TextWrapping="Wrap"
+                   Text="{loc:Loc '删除会回收文件或丢弃未完成下载，清理记录会保留文件。'}"
+                   FontSize="12" Foreground="{DynamicResource Muted}"/>
+    </Grid>
+</UserControl>

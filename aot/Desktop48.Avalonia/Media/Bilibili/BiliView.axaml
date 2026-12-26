@@ -1,0 +1,99 @@
+<UserControl x:Class="Desktop48.Media.BiliView" xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Desktop48" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Styles>
+        <Style Selector="Button.biliScope">
+            <Setter Property="MinHeight" Value="33"/>
+            <Setter Property="CornerRadius" Value="17"/>
+            <Setter Property="Padding" Value="13,5"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style Selector="Button.biliScope.active">
+            <Setter Property="Background" Value="{DynamicResource Soft}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SelectedInk}"/>
+        </Style>
+        <Style Selector="Button.biliTool">
+            <Setter Property="Width" Value="37"/>
+            <Setter Property="Height" Value="37"/>
+            <Setter Property="CornerRadius" Value="19"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="Button.biliAction:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Soft}"/>
+        </Style>
+    </UserControl.Styles>
+    <Grid>
+        <Grid x:Name="Listings" RowDefinitions="Auto,Auto,*">
+            <Grid x:Name="Tools" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Classes="card" Padding="3" CornerRadius="21" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button x:Name="All" Classes="nav biliScope" Click="Choose"/>
+                        <Button x:Name="OnlySaved" Classes="nav biliScope" Content="{loc:Loc '只看收藏'}" Click="Choose"/>
+                        <Button x:Name="Following" Classes="nav biliScope" Content="{loc:Loc 'B 站关注'}" Click="Choose"/>
+                    </StackPanel>
+                </Border>
+                <Grid x:Name="RoomEntry" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                    <TextBox x:Name="Input" MaxLength="512" KeyDown="InputKey" CornerRadius="19" MinHeight="37"
+                             Padding="14,5" VerticalContentAlignment="Center" PlaceholderText="{loc:Loc '输入 B 站直播间号或直播间链接'}"/>
+                    <Button x:Name="Add" Grid.Column="1" Click="AddClick" Classes="primary"
+                            Content="{loc:Loc '添加收藏'}" CornerRadius="19" MinHeight="37"/>
+                </Grid>
+                <StackPanel x:Name="AccountTools" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="Refresh" Classes="biliTool" Click="RefreshClick"/>
+                    <Button x:Name="Session" Content="{loc:Loc '扫码登录 B 站'}" MinHeight="37" CornerRadius="19" Click="AccountClick"/>
+                </StackPanel>
+            </Grid>
+            <Grid Grid.Row="1" Margin="3,7,1,7" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MinHeight="26">
+                <TextBlock x:Name="Message" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"
+                           MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+                <Button x:Name="RetryRooms" Grid.Column="1" Content="{loc:Loc '重试'}" IsVisible="False" Click="RefreshClick" Padding="10,4"/>
+                <StackPanel Grid.Column="2" x:Name="Pager" Orientation="Horizontal" Spacing="9" IsVisible="False">
+                    <Button x:Name="Earlier" Content="{loc:Loc '上一页'}" Click="PreviousPage" Padding="12,4"/>
+                    <TextBlock x:Name="Number" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+                    <Button x:Name="Later" Content="{loc:Loc '下一页'}" Click="NextPage" Padding="12,4"/>
+                </StackPanel>
+            </Grid>
+            <Grid x:Name="RoomBody" Grid.Row="2">
+                <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-6,0">
+                    <UniformGrid x:Name="Cards" VerticalAlignment="Top" Columns="4"/>
+                </ScrollViewer>
+                <StackPanel x:Name="Empty" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            MaxWidth="480" Spacing="13" Margin="16">
+                    <ContentControl x:Name="EmptyIcon" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="EmptyText" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold"
+                               TextAlignment="Center" Foreground="{DynamicResource Ink}"/>
+                    <Button x:Name="EmptyAction" Click="EmptyClick" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+        <ScrollViewer x:Name="Login" IsVisible="False" HorizontalScrollBarVisibility="Disabled">
+            <Border Classes="card" MaxWidth="760" VerticalAlignment="Top" Padding="26" CornerRadius="20" Margin="0,8">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="28" RowDefinitions="Auto,Auto" RowSpacing="20">
+                    <Grid Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <ContentControl x:Name="LoginIcon" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:Loc '扫码登录 B 站'}" VerticalAlignment="Center" Foreground="{DynamicResource Ink}"
+                                       FontWeight="SemiBold" FontSize="20"/>
+                        </StackPanel>
+                        <Button x:Name="CancelLogin" Grid.Column="1" Click="CancelLoginClick" Classes="biliTool"/>
+                    </Grid>
+                    <Border Grid.Row="1" Background="White" CornerRadius="16" Padding="8" Width="230" Height="230" BorderThickness="1"
+                            BorderBrush="{DynamicResource Line}">
+                        <Grid>
+                            <Image x:Name="QrImage" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/>
+                            <TextBlock x:Name="QrWaiting" Text="{loc:Loc '正在获取二维码…'}" Foreground="#5846D8"
+                                       VerticalAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap"/>
+                            <Button x:Name="RetryLogin" IsVisible="False" Content="{loc:Loc '刷新二维码'}" Click="RetryLoginClick"
+                                    Classes="primary" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Spacing="15">
+                        <TextBlock x:Name="LoginStatus" Foreground="{DynamicResource SelectedInk}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" LineHeight="22"
+                                   x:Name="SignInHelp"/>
+                        <CheckBox x:Name="Remember" IsChecked="True" Content="{loc:Loc '在此 Windows 账户下记住登录'}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

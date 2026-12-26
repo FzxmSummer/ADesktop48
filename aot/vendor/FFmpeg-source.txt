@@ -1,0 +1,31 @@
+FFmpeg 9.1 Essentials, Windows x64
+Copyright (c) 2000-2026 the FFmpeg developers
+FFprobe Copyright (c) 2007-2026 the FFmpeg developers
+
+Desktop48 随附 Gyan Doshi 发布的独立命令行程序 ffmpeg.exe 和 ffprobe.exe。
+两个程序均未经修改，采用 GNU GPL v3，许可全文见 LICENSE.txt。
+README.txt 是上游发布者提供的构建与依赖清单。
+分发二进制前应准备匹配的完整对应源码、构建脚本及外部依赖。
+上游源码和构建资料也可从以下地址获取。
+
+Unmodified executables from Gyan Doshi, licensed under GNU GPL v3.
+See LICENSE.txt for the license and README.txt for the upstream build configuration.
+For the complete configuration flags, run ffmpeg.exe -buildconf.
+
+Windows build
+https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.7z
+SHA-256 835B9A733445BA7A56A37A26CF7BDE84E2F3CE7DA2A8EC984276BB2ABB1B922C
+https://www.gyan.dev/ffmpeg/builds/#libraries
+
+FFmpeg project sources
+https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+SHA-256 1A4D394AE63D190A526CD052EB4415C156B5C5E2DF37EFAB41A7DE0B8FDE2433
+https://github.com/FFmpeg/FFmpeg/commit/74e4393595cf2b5857f0da925c4e0dd74ea306e5
+
+Upstream signature and public key
+https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz.asc
+https://ffmpeg.org/ffmpeg-devel.asc
+FCF986EA15E6E293A5644F10B4322F04D67658D8
+
+The upstream FFmpeg source tarball covers the FFmpeg project itself.
+It does not bundle sources of separately maintained third-party codec libraries.

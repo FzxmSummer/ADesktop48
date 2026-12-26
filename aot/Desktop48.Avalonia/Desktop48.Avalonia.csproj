@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>ADesktop48</AssemblyName>
+    <Product>ADesktop48</Product>
+    <RootNamespace>Desktop48</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <IlcOptimizationPreference>Speed</IlcOptimizationPreference>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Version>1.0.0-preview.32</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <PackageDownload Include="Microsoft.Web.WebView2" Version="[1.0.4443.33]"/>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="FluentIcons.Avalonia" Version="2.1.348" />
+    <AvaloniaResource Include="Assets\*" />
+    <Content Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+  </ItemGroup>
+  <Import Project="Media\Media.props" Condition="Exists('Media\Media.props')" />
+  <Import Project="Social\Social.props" Condition="Exists('Social\Social.props')" />
+  <Import Project="Members\Members.props" Condition="Exists('Members\Members.props')" />
+  <ItemGroup>
+    <Content Include="licenses\*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\THIRD-PARTY.md" Link="licenses\THIRD-PARTY.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(NuGetPackageRoot)\qrcoder\1.10.0\LICENSE.txt" Link="licenses\QRCoder.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(NuGetPackageRoot)\microsoft.web.webview2\1.0.4443.33\LICENSE.txt" Link="licenses\WebView2.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(NuGetPackageRoot)\microsoft.web.webview2\1.0.4443.33\NOTICE.txt" Link="licenses\WebView2-NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(IntermediateOutputPath)Desktop48.Sigua.exe" Link="Desktop48.Sigua.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(IntermediateOutputPath)Desktop48.Voice.exe" Link="Desktop48.Voice.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <NativeInput Include="Authorization\*.cpp;Authorization\*.h;Authorization\build.cmd" />
+    <BundledTool Include="ffmpeg.exe;ffprobe.exe;LICENSE.txt;README.txt" />
+    <Content Include="@(BundledTool->'$(IntermediateOutputPath)ffmpeg\9.1\%(Identity)')"
+             Link="ffmpeg\9.1\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\vendor\FFmpeg-source.txt" Link="licenses\FFmpeg-source.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="StageFfmpeg" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)'!='true'"
+          Inputs="..\vendor\ffmpeg-9.1-essentials_build.7z;..\vendor\Stage-FFmpeg.ps1"
+          Outputs="@(BundledTool->'$(IntermediateOutputPath)ffmpeg\9.1\%(Identity)')">
+    <Exec Command="pwsh.exe -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)\..\vendor\Stage-FFmpeg.ps1&quot; -Destination &quot;$(MSBuildProjectDirectory)\$(IntermediateOutputPath)ffmpeg\9.1&quot;" />
+  </Target>
+  <Target Name="BuildNativeHelpers" BeforeTargets="CoreCompile" Inputs="@(NativeInput);$(MSBuildProjectFullPath)" Outputs="$(IntermediateOutputPath)Desktop48.Sigua.exe;$(IntermediateOutputPath)Desktop48.Voice.exe" Condition="'$(DesignTimeBuild)'!='true'">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Exec Command="call &quot;$(MSBuildProjectDirectory)\Authorization\build.cmd&quot; &quot;$(NuGetPackageRoot)\microsoft.web.webview2\1.0.4443.33\build\native&quot; &quot;$(MSBuildProjectDirectory)\$(IntermediateOutputPath).&quot;" />
+  </Target>
+</Project>

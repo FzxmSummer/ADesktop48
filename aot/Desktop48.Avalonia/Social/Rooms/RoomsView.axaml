@@ -1,0 +1,996 @@
+<UserControl x:Class="Desktop48.Social.RoomsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Desktop48" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:social="using:Desktop48.Social"
+             xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:fi="using:FluentIcons.Avalonia"
+             Foreground="{StaticResource Ink}">
+    <UserControl.Styles>
+        <Style Selector="ListBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="AutoScrollToSelectedItem" Value="False"/>
+        </Style>
+        <Style Selector="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="CornerRadius" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Soft}"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        </Style>
+        <Style Selector="ListBox#People ListBoxItem">
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="ListBox#People ListBoxItem:pointerover /template/ ContentPresenter, ListBox#People ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="ListBox#People Border.peerPick">
+            <Setter Property="Opacity" Value="0"/>
+        </Style>
+        <Style Selector="ListBox#People.motion Border.peerPick">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox#People ListBoxItem:pointerover Border.peerPick">
+            <Setter Property="Opacity" Value="0.36"/>
+        </Style>
+        <Style Selector="ListBox#People ListBoxItem:selected Border.peerPick">
+            <Setter Property="Opacity" Value="0.9"/>
+        </Style>
+        <Style Selector="ListBox#People ListBoxItem:selected TextBlock.peerName">
+            <Setter Property="Foreground" Value="{DynamicResource SelectedInk}"/>
+        </Style>
+        <Style Selector="Button.mini">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="9"/>
+        </Style>
+        <Style Selector="Button.small">
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="CornerRadius" Value="9"/>
+        </Style>
+        <Style Selector="Button.highlight">
+            <Setter Property="Background" Value="{StaticResource Soft}"/>
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button#WatchRoomLive, Button#ListenMic">
+            <Setter Property="Background" Value="#CF2057"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="11"/>
+            <Setter Property="Padding" Value="7,0,9,0"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button#WatchRoomLive:pointerover /template/ ContentPresenter, Button#WatchRoomLive:focus-visible /template/ ContentPresenter">
+            <Setter Property="Background" Value="#B7194A"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button#ListenMic">
+            <Setter Property="Background" Value="#007C72"/>
+            <Setter Property="CornerRadius" Value="11"/>
+        </Style>
+        <Style Selector="Button#ListenMic.listening">
+            <Setter Property="Background" Value="#006A64"/>
+        </Style>
+        <Style Selector="Button#ListenMic:pointerover /template/ ContentPresenter, Button#ListenMic:focus-visible /template/ ContentPresenter">
+            <Setter Property="Background" Value="#005D59"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.channelChoice">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="11,9"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.channelChoice.selected">
+            <Setter Property="Background" Value="{DynamicResource Soft}"/>
+        </Style>
+        <Style Selector="Button.channelChoice:pointerover /template/ ContentPresenter, Button.channelChoice:focus-visible /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Hover}"/>
+        </Style>
+        <Style Selector="Button.mini:pointerover /template/ ContentPresenter, Button.small:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Soft}"/>
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+        </Style>
+        <Style Selector="Button.mini:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource Quiet}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button#SendButton:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Soft}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource Quiet}"/>
+        </Style>
+        <Style Selector="Button#Gift:disabled">
+            <Setter Property="Opacity" Value="0.42"/>
+        </Style>
+        <Style Selector="TextBox#Draft:disabled /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{DynamicResource ControlFill}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource FieldLine}"/>
+        </Style>
+        <Style Selector="Button.pinAction">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="23"/>
+            <Setter Property="Margin" Value="0,0,-4,-3"/>
+        </Style>
+        <Style Selector="Button.pinAction.pinned">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+        </Style>
+        <Style Selector="ListBoxItem:pointerover Button.pinAction, Button.pinAction:focus">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="ListBox#Scope ListBoxItem">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="ListBox#Scope ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+            <Setter Property="Background" Value="{DynamicResource Surface}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="ListBox#Feed ListBoxItem">
+            <Setter Property="Padding" Value="16,4"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+        <Style Selector="ListBox#Feed ListBoxItem /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        </Style>
+        <Style Selector="ListBox#Feed ListBoxItem:selected /template/ ContentPresenter, ListBox#Feed ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="StackPanel.actions">
+            <Setter Property="Opacity" Value="0"/>
+        </Style>
+        <Style Selector="ListBoxItem:pointerover StackPanel.actions, ListBoxItem:focus-within StackPanel.actions">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="StackPanel.actions Button.mini">
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Background" Value="{DynamicResource Surface}"/>
+        </Style>
+        <Style Selector="Border.team">
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Padding" Value="5,0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.field">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,5,0"/>
+        </Style>
+        <Style Selector="TextBlock.value">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+        <Style Selector="Button.follow">
+            <Setter Property="Background" Value="{DynamicResource Soft}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SelectedInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+            <Setter Property="Padding" Value="9,2"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="FontSize" Value="11"/>
+        </Style>
+        <Style Selector="Button.follow.on">
+            <Setter Property="Background" Value="{DynamicResource RiskFill}"/>
+            <Setter Property="BorderBrush" Value="#FFC8D3"/>
+            <Setter Property="Foreground" Value="{DynamicResource Risk}"/>
+        </Style>
+        <Style Selector="Button.galleryAction">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="5,2"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        </Style>
+        <Style Selector="Button.galleryAction.highlight">
+            <Setter Property="Background" Value="{StaticResource Soft}"/>
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+        </Style>
+        <Style Selector="ListBox#Feed.narrow TextBlock.msgNick">
+            <Setter Property="MaxWidth" Value="88"/>
+        </Style>
+        <Style Selector="TextBlock.msgNick">
+            <Setter Property="MaxWidth" Value="156"/>
+        </Style>
+        <Style Selector="StackPanel.messageBlock">
+            <Setter Property="MaxWidth" Value="620"/>
+        </Style>
+        <Style Selector="ListBox#Feed.spacious StackPanel.messageBlock">
+            <Setter Property="MaxWidth" Value="660"/>
+        </Style>
+        <Style Selector="SelectableTextBlock.chatBody">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="LineHeight" Value="24"/>
+        </Style>
+        <Style Selector="ListBox#Feed.spacious SelectableTextBlock.chatBody">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="LineHeight" Value="25"/>
+        </Style>
+        <Style Selector="Image.chatImage">
+            <Setter Property="MaxWidth" Value="245"/>
+            <Setter Property="MaxHeight" Value="220"/>
+        </Style>
+        <Style Selector="Button.attachment">
+            <Setter Property="Background" Value="{DynamicResource QuoteFill}"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="Button.attachment:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#265D80E9"/>
+        </Style>
+        <Style Selector="Button.attachment:pointerover Border.videoPlay">
+            <Setter Property="Background" Value="#CB7354E8"/>
+        </Style>
+        <Style Selector="ListBox#Feed.spacious Image.chatImage">
+            <Setter Property="MaxWidth" Value="298"/>
+            <Setter Property="MaxHeight" Value="260"/>
+        </Style>
+    </UserControl.Styles>
+    <Grid x:Name="RoomColumns">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="0.28*" MinWidth="264" MaxWidth="334"/>
+            <ColumnDefinition Width="14"/>
+            <ColumnDefinition Width="0.72*"/>
+        </Grid.ColumnDefinitions>
+        <Border x:Name="Sidebar" Classes="card" Padding="10,13,10,9">
+            <DockPanel>
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" DockPanel.Dock="Top" Margin="7,0,3,11">
+                    <TextBlock x:Name="PageName" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="CountLabel" Grid.Column="1" FontSize="12" Foreground="{StaticResource Muted}"
+                               Margin="8,2,0,0" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Classes="mini" x:Name="MarkAll" ToolTip.Tip="{loc:Loc '本页全部标为已读'}" Click="MarkRead">
+                        <fi:FluentIcon Icon="CheckmarkCircle" FontSize="19"/>
+                    </Button>
+                    <Button Grid.Column="3" Classes="mini" x:Name="RefreshPeople" ToolTip.Tip="{loc:Loc '刷新列表'}" Click="RefreshList">
+                        <fi:FluentIcon Icon="ArrowClockwise" FontSize="18"/>
+                    </Button>
+                </Grid>
+                <TextBox Classes="search" x:Name="Search" DockPanel.Dock="Top" Margin="4,0,4,10"
+                         TextChanged="SearchChanged" MaxLength="100" MinHeight="36" FontSize="13" ToolTip.Tip="{loc:Loc '搜索   Ctrl + F'}">
+                    <TextBox.InnerLeftContent>
+                        <fi:FluentIcon Icon="Search" FontSize="16" Foreground="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    </TextBox.InnerLeftContent>
+                    <TextBox.InnerRightContent>
+                        <Button Classes="mini" x:Name="ClearQuery" Width="27" Height="27" Margin="0,0,4,0"
+                                ToolTip.Tip="{loc:Loc '清空搜索'}" Click="ClearSearch" IsVisible="False">
+                            <fi:FluentIcon Icon="Dismiss" FontSize="14"/>
+                        </Button>
+                    </TextBox.InnerRightContent>
+                </TextBox>
+                <Button x:Name="MorePeers" Content="{loc:Loc '加载更多会话'}" IsVisible="False" DockPanel.Dock="Bottom" Click="LoadMorePeers" HorizontalAlignment="Stretch"/>
+                <TextBlock x:Name="ListNote" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="8,8,8,0"
+                           TextAlignment="Center" DockPanel.Dock="Bottom" IsVisible="False" FontSize="12" MaxLines="3"/>
+                <Grid>
+                    <ListBox x:Name="People" SelectionChanged="ChoosePeer">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="social:RoomEntry">
+                                <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="9" Height="62"
+                                      ContextRequested="PeerMenu" ToolTip.Tip="{Binding Hint}" Background="Transparent">
+                                    <Border Grid.ColumnSpan="3" Classes="entranceWash" Background="{Binding Identity.Wash}" CornerRadius="12" IsHitTestVisible="False"/>
+                                    <Border Grid.ColumnSpan="3" Classes="peerPick" Background="{DynamicResource Pressed}"
+                                            CornerRadius="12" IsHitTestVisible="False">
+                                        <Border Width="3" Height="26" Margin="2,0" CornerRadius="2" HorizontalAlignment="Left"
+                                                VerticalAlignment="Center" Background="{DynamicResource Accent}"/>
+                                    </Border>
+                                    <Grid VerticalAlignment="Center" HorizontalAlignment="Right" Width="46" Height="46">
+                                        <Border CornerRadius="23" Background="{DynamicResource Surface}" BorderBrush="{Binding Identity.PortraitRing}"
+                                                BorderThickness="1" Padding="2">
+                                            <Border CornerRadius="20" Background="{Binding Identity.Tint}" ClipToBounds="True">
+                                                <Grid>
+                                                    <TextBlock Text="{Binding Peer.Initial}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               Foreground="{Binding Identity.Ink}" FontWeight="SemiBold" FontSize="17"/>
+                                                    <Image Width="40" Height="40" Classes="sidebarAvatar" Stretch="UniformToFill" DataContext="{Binding SidebarAvatar}" DataContextChanged="AvatarChanged"/>
+                                                </Grid>
+                                            </Border>
+                                        </Border>
+                                        <social:RoomLiveIndicator IsVisible="{Binding IsLive}" IsHitTestVisible="False"/>
+                                        <social:RoomLiveIndicator Mic="True" IsVisible="{Binding OnMic}" IsHitTestVisible="False"/>
+                                        <Border CornerRadius="10" Background="#E83362" BorderBrush="{DynamicResource Surface}" BorderThickness="1.5"
+                                                Padding="4,0" MinWidth="19" Height="19" Margin="0,-3,-4,0" IsVisible="{Binding Peer.HasUnread}"
+                                                VerticalAlignment="Top" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding Peer.Badge}" FontSize="10" FontWeight="SemiBold"
+                                                       Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                        <DockPanel HorizontalAlignment="Left">
+                                            <Border Classes="team" DockPanel.Dock="Right" Margin="6,0,0,0" IsVisible="{Binding Identity.HasTeam}"
+                                                    CornerRadius="8" Padding="6,0"
+                                                    Background="{Binding Identity.Tint}" BorderBrush="{Binding Identity.Outline}" MaxWidth="48">
+                                                <TextBlock Text="{Binding Identity.Team}" Foreground="{Binding Identity.Ink}" TextTrimming="CharacterEllipsis"
+                                                           FontWeight="SemiBold" FontSize="10" LineHeight="16"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding Peer.Name}" Classes="peerName" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Preview}" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"
+                                                   FontSize="12" MaxLines="1" MaxHeight="18"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="2" RowDefinitions="20,20" VerticalAlignment="Center" MinWidth="23" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Peer.TimeLabel}" FontSize="11" Foreground="{DynamicResource Quiet}"
+                                                   VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                        <Button Grid.Row="1" Classes="mini pinAction" Classes.pinned="{Binding Pinned}"
+                                                HorizontalAlignment="Right" Click="RowPin" IsVisible="{Binding Room}"
+                                                ToolTip.Tip="{Binding PinLabel}" AutomationProperties.Name="{Binding PinLabel}">
+                                            <Grid>
+                                                <fi:FluentIcon Icon="Pin" FontSize="15" IsVisible="{Binding !Pinned}"/>
+                                                <fi:FluentIcon Icon="Pin" IconVariant="Filled" FontSize="15" IsVisible="{Binding Pinned}"/>
+                                            </Grid>
+                                        </Button>
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <loc:LoadingSurface x:Name="ListLoading" IsVisible="False" IsHitTestVisible="False"/>
+                    <TextBlock x:Name="EmptyList" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10" FontSize="13"
+                               TextAlignment="Center" LineHeight="23" TextWrapping="Wrap" Foreground="{StaticResource Muted}" IsVisible="False"/>
+                </Grid>
+            </DockPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card" ClipToBounds="True">
+            <Grid>
+                <StackPanel x:Name="Welcome" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="400" Margin="26">
+                    <Grid Width="146" Height="108">
+                        <Ellipse Width="105" Height="105" Fill="{DynamicResource Soft}"/>
+                        <Border Width="59" Height="44" CornerRadius="15" Background="#DAD1FF" Margin="14,21,0,0"
+                                HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransform="rotate(-10deg)"/>
+                        <Border Width="75" Height="58" CornerRadius="18" Margin="16,9,0,0" RenderTransform="rotate(5deg)"
+                                BoxShadow="0 6 14 0 #296344DD">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,80%">
+                                    <GradientStop Color="#9F87F9" Offset="0"/>
+                                    <GradientStop Color="#6844E1" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <fi:FluentIcon x:Name="Symbol" Icon="ChatMultiple" FontSize="31" Foreground="White"
+                                           VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <Ellipse Width="11" Height="11" HorizontalAlignment="Right" Margin="0,18,13,0" VerticalAlignment="Top" Fill="#FFC680"/>
+                        <Ellipse Width="9" Height="9" HorizontalAlignment="Left" Margin="18,0,0,18" VerticalAlignment="Bottom" Fill="#C3B5FF"/>
+                    </Grid>
+                    <TextBlock x:Name="Greeting" TextAlignment="Center" FontSize="21" FontWeight="SemiBold" Margin="0,15,0,9"/>
+                    <TextBlock x:Name="Instruction" Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="14"
+                               TextAlignment="Center" LineHeight="24"/>
+                    <Button x:Name="Login" Content="{loc:Loc '登录口袋48'}" Classes="primary" Click="LoginClicked"
+                            Margin="0,22,0,0" Padding="26,10" HorizontalAlignment="Center"/>
+                </StackPanel>
+                <DockPanel x:Name="Thread" IsVisible="False">
+                    <Border DockPanel.Dock="Top" Padding="18,12" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,70%">
+                                <GradientStop Color="{DynamicResource HeaderStart}" Offset="0"/>
+                                <GradientStop Color="{DynamicResource HeaderMid}" Offset="0.53"/>
+                                <GradientStop Color="{DynamicResource HeaderEnd}" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <DockPanel x:Name="Heading">
+                            <Border DockPanel.Dock="Left" Width="42" Height="42" CornerRadius="21" ClipToBounds="True"
+                                    Background="{DynamicResource Surface}" Margin="0,0,11,0">
+                                <Grid>
+                                    <TextBlock x:Name="HeadInitial" FontSize="17" Foreground="{StaticResource Accent}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Image x:Name="HeadAvatar" Stretch="UniformToFill"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Grid x:Name="ChannelSlot" MinWidth="122" Height="40">
+                                    <TextBlock x:Name="ChannelHint" Text="{loc:Loc '主房间'}" FontSize="13" HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" Foreground="{DynamicResource Muted}" IsVisible="{Binding !#Channels.IsVisible}"
+                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2"/>
+                                    <Button x:Name="Channels" Classes="small" IsVisible="False" Click="ToggleChannels"
+                                            Padding="12,2" Height="38" CornerRadius="16" HorizontalContentAlignment="Stretch"
+                                            HorizontalAlignment="Stretch" VerticalContentAlignment="Center" Cursor="Hand">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7">
+                                            <fi:FluentIcon Icon="NumberSymbol" FontSize="17" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" x:Name="ChannelLabel" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource Ink}" FontSize="13" FontWeight="SemiBold" LineHeight="16"
+                                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                                            <fi:FluentIcon Grid.Column="2" x:Name="ChannelArrow" Icon="ChevronDown" FontSize="14" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource Muted}"/>
+                                            <Border Grid.Column="2" x:Name="ChannelUnread" Width="7" Height="7" CornerRadius="4"
+                                                    Background="#E83362" VerticalAlignment="Top" HorizontalAlignment="Right" IsVisible="False"/>
+                                        </Grid>
+                                    </Button>
+                                </Grid>
+                                <Button x:Name="PinHead" Classes="small" Click="HeaderPin" ToolTip.Tip="{loc:Loc '置顶房间'}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <fi:FluentIcon x:Name="PinSymbol" Icon="Pin" FontSize="15" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="PinCaption" Text="{loc:Loc '置顶'}" VerticalAlignment="Center" FontSize="12"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="mini" ToolTip.Tip="{loc:Loc '刷新消息'}" Click="RefreshThread">
+                                    <fi:FluentIcon Icon="ArrowClockwise" FontSize="18"/>
+                                </Button>
+                                <Button Classes="mini" x:Name="ToggleInfo" ToolTip.Tip="{loc:Loc '成员资料与房间相册'}" Click="ToggleDetails">
+                                    <fi:FluentIcon Icon="PanelRight" FontSize="19"/>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center" Spacing="3" Margin="0,0,6,0">
+                                <DockPanel HorizontalAlignment="Left">
+                                    <Button x:Name="ListenMic" DockPanel.Dock="Right" Margin="6,0,0,0"
+                                            IsVisible="False" Click="ToggleMic" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <fi:FluentIcon x:Name="MicGlyph" Icon="Headphones" IconVariant="Filled" FontSize="14" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="MicLabel" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="MicAction" Text="{loc:Loc '点击收听'}" Opacity="0.9" FontSize="11" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="WatchRoomLive" DockPanel.Dock="Right" Margin="8,0,0,0"
+                                            IsVisible="False" Click="WatchCurrentRoom" VerticalAlignment="Center"
+                                            ToolTip.Tip="{loc:Loc '观看直播'}" AutomationProperties.Name="{loc:Loc '观看直播'}">
+                                        <StackPanel Orientation="Horizontal" Spacing="3">
+                                            <fi:FluentIcon Icon="Play" IconVariant="Filled" FontSize="11" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{loc:Loc '直播中'}" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Border x:Name="HeadTeam" Classes="team" DockPanel.Dock="Right" Margin="8,0,0,0" MaxWidth="62">
+                                        <TextBlock x:Name="HeadTeamText" FontSize="11" LineHeight="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    </Border>
+                                    <TextBlock x:Name="Title" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <DockPanel Height="18">
+                                    <StackPanel x:Name="MicVolumePanel" DockPanel.Dock="Left" IsVisible="False" Orientation="Horizontal"
+                                                VerticalAlignment="Center" Height="18" Spacing="3" Margin="0,0,8,0">
+                                        <fi:FluentIcon Icon="Headphones" FontSize="14" VerticalAlignment="Center" Foreground="#00A992"/>
+                                        <Slider x:Name="MicVolume" Minimum="0" Maximum="100" Width="88" Height="28" Margin="0,-5"
+                                                SmallChange="1" LargeChange="5" VerticalAlignment="Center" Cursor="Hand"
+                                                ToolTip.Tip="{loc:Loc '上麦音量'}" AutomationProperties.Name="{loc:Loc '上麦音量'}"/>
+                                        <TextBlock x:Name="MicVolumeLabel" Width="31" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource Ink}"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="MicNote" DockPanel.Dock="Left" FontSize="11" IsVisible="False"
+                                               Foreground="{DynamicResource Ink}" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"/>
+                                    <Ellipse x:Name="ConnectionDot" DockPanel.Dock="Left" Width="6" Height="6" Fill="#AAA6C6" Margin="0,0,6,0"/>
+                                    <TextBlock x:Name="LiveStatus" FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border x:Name="Details" IsVisible="False" DockPanel.Dock="Right" Width="268"
+                            BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Background="{DynamicResource Surface}">
+                        <ScrollViewer x:Name="DetailsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="12,12,12,15" Spacing="11">
+                                <Border CornerRadius="17" Padding="4" BoxShadow="0 4 12 0 #105680A2">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                            <GradientStop Color="#8EDDE7" Offset="0"/>
+                                            <GradientStop Color="#D4CAFF" Offset=".55"/>
+                                            <GradientStop Color="#B6EED7" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <StackPanel Spacing="4">
+                                        <Border Background="#9C8ACA" CornerRadius="13,13,10,10" Height="120"
+                                                ClipToBounds="True" PointerReleased="PreviewCover" x:Name="CoverPanel">
+                                            <Grid>
+                                                <fi:FluentIcon Icon="ChatMultiple" FontSize="36" Foreground="#6CFFFFFF"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Image x:Name="DetailCover" Stretch="UniformToFill"/>
+                                                <Border>
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                                            <GradientStop Color="#8D13142B" Offset="0"/>
+                                                            <GradientStop Color="#4513142B" Offset=".44"/>
+                                                            <GradientStop Color="#0013142B" Offset=".80"/>
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Top" Margin="12,10" Spacing="4">
+                                                    <TextBlock x:Name="ServerTitle" FontSize="16" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                                                    <StackPanel Orientation="Horizontal" Spacing="13">
+                                                        <StackPanel Orientation="Horizontal" Spacing="4" x:Name="FanStat" ToolTip.Tip="{loc:Loc '房间成员'}">
+                                                            <fi:FluentIcon Icon="Person" FontSize="14" Foreground="White" VerticalAlignment="Center"/>
+                                                            <TextBlock x:Name="FanCount" Foreground="White" FontSize="12"/>
+                                                        </StackPanel>
+                                                        <StackPanel Orientation="Horizontal" Spacing="4" x:Name="GuardStat" ToolTip.Tip="{loc:Loc '守护人数'}">
+                                                            <fi:FluentIcon Icon="Trophy" FontSize="14" Foreground="White" VerticalAlignment="Center"/>
+                                                            <TextBlock x:Name="GuardCount" Foreground="White" FontSize="12"/>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <Border CornerRadius="9,9,13,13" Background="#CBFFFFFF" Padding="8,6" x:Name="DayStrip">
+                                            <WrapPanel HorizontalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="4" Margin="4,1" x:Name="FollowingDays">
+                                                    <fi:FluentIcon Icon="Calendar" FontSize="13" Foreground="#098198" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="FollowDays" Foreground="#08768A" FontSize="11" FontWeight="SemiBold"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="4" Margin="4,1" x:Name="GuardingDays">
+                                                    <fi:FluentIcon Icon="Trophy" FontSize="13" Foreground="#A65A11" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="GuardDays" Foreground="#A65A11" FontSize="11" FontWeight="SemiBold"/>
+                                                </StackPanel>
+                                            </WrapPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                                <Border Padding="11,8,11,11" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="16">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="10%,100%">
+                                            <GradientStop Color="{DynamicResource HeaderMid}" Offset="0"/>
+                                            <GradientStop Color="{DynamicResource DetailFill}" Offset=".44"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <StackPanel Spacing="8">
+                                        <DockPanel x:Name="MemberProfileTools">
+                                            <Button DockPanel.Dock="Right" ToolTip.Tip="{loc:Loc '翻牌提问'}" Classes="mini" Width="26" Height="26"
+                                                    Background="#FCE8F1" Foreground="#BE437F" Click="OpenQuestion">
+                                                <fi:FluentIcon Icon="ChatMultipleHeart" IconVariant="Filled" FontSize="15"/>
+                                            </Button>
+                                            <Button DockPanel.Dock="Right" ToolTip.Tip="{loc:Loc '直播回放'}" Margin="0,0,6,0"
+                                                    Classes="mini highlight" Width="26" Height="26" Click="OpenReplays">
+                                                <fi:FluentIcon Icon="PlayCircle" FontSize="17"/>
+                                            </Button>
+                                            <Button Classes="small" Padding="0" BorderThickness="0" Background="Transparent" Click="ToggleBio" HorizontalAlignment="Left">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <TextBlock FontSize="13" FontWeight="SemiBold" Text="{loc:Loc '成员资料'}"/>
+                                                    <fi:FluentIcon x:Name="BioChevron" Icon="ChevronRight" FontSize="12"
+                                                                   Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </DockPanel>
+                                        <Border Height="1" Background="{StaticResource Line}" IsVisible="{Binding #MemberProfileTools.IsVisible}"/>
+                                        <Grid IsVisible="{Binding #MemberProfileTools.IsVisible}" ColumnDefinitions="*,1.23*" RowDefinitions="Auto,Auto" RowSpacing="6" ColumnSpacing="5">
+                                            <DockPanel>
+                                                <TextBlock Classes="field" Text="{loc:Loc '生日'}"/>
+                                                <TextBlock Classes="value" x:Name="Birthday"/>
+                                            </DockPanel>
+                                            <DockPanel Grid.Column="1">
+                                                <TextBlock Classes="field" Text="{loc:Loc '星座'}"/>
+                                                <TextBlock Classes="value" x:Name="StarSign"/>
+                                            </DockPanel>
+                                            <DockPanel Grid.Row="1">
+                                                <TextBlock Classes="field" Text="{loc:Loc '团体'}"/>
+                                                <TextBlock Classes="value" x:Name="DetailTeam"/>
+                                            </DockPanel>
+                                            <DockPanel Grid.Row="1" Grid.Column="1">
+                                                <TextBlock Classes="field" Text="{loc:Loc '入团'}"/>
+                                                <TextBlock Classes="value" x:Name="JoinDate"/>
+                                            </DockPanel>
+                                        </Grid>
+                                        <StackPanel x:Name="BioBox" Spacing="7" IsVisible="False">
+                                            <DockPanel>
+                                                <Border Width="33" Height="33" Margin="0,0,7,0" CornerRadius="17" ClipToBounds="True" Background="{StaticResource Soft}">
+                                                    <Grid>
+                                                        <TextBlock x:Name="DetailInitial" Foreground="{StaticResource Accent}" FontSize="14"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <Image x:Name="DetailAvatar" Stretch="UniformToFill"/>
+                                                    </Grid>
+                                                </Border>
+                                                <TextBlock x:Name="DetailName" FontWeight="SemiBold" FontSize="13"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                            <SelectableTextBlock x:Name="MemberBio" TextWrapping="Wrap" LineHeight="21" FontSize="12" Foreground="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                        <Border CornerRadius="11" Padding="9,6" Background="{DynamicResource ControlFill}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                                            <StackPanel Spacing="3">
+                                                <DockPanel>
+                                                    <Button x:Name="PocketAction" Classes="follow" DockPanel.Dock="Right" Click="FollowPocket"
+                                                            ToolTip.Tip="{loc:Loc '同步到口袋48 账号'}"/>
+                                                    <fi:FluentIcon Icon="Star" FontSize="14" Foreground="#A96F15" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="PocketState" Classes="value" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                                <DockPanel>
+                                                    <Button x:Name="LocalAction" Classes="follow" DockPanel.Dock="Right" Click="FollowLocal"
+                                                            ToolTip.Tip="{loc:Loc '仅保存在本机，切换账号后仍可用'}"/>
+                                                    <fi:FluentIcon Icon="Desktop" FontSize="14" Foreground="{DynamicResource SelectedInk}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="LocalState" Classes="value" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                                <TextBlock x:Name="FollowHint" IsVisible="False" Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="16" Padding="11,9,11,12">
+                                    <StackPanel Spacing="7">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" x:Name="DownloadGallery" Classes="galleryAction"
+                                                    ToolTip.Tip="{loc:Loc '下载相册中显示的图片'}" Click="SaveGallery">
+                                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                                    <fi:FluentIcon Icon="ArrowDownload" FontSize="13" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="DownloadLabel" Text="{loc:Loc '下载'}" FontSize="11"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button DockPanel.Dock="Right" x:Name="SmallFilter" Classes="galleryAction" Click="ToggleSmall"
+                                                    ToolTip.Tip="{loc:Loc '隐藏短边小于 240 像素的小图'}">
+                                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                                    <fi:FluentIcon Icon="Filter" FontSize="13" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{loc:Loc '小图'}" FontSize="11"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <TextBlock x:Name="GalleryTitle" Text="{loc:Loc '相册'}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                        <WrapPanel x:Name="Gallery" ItemWidth="72" ItemHeight="72"/>
+                                        <TextBlock x:Name="NoPhotos" Text="{loc:Loc '当前消息中还没有图片'}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="SaveStatus" Foreground="{StaticResource Muted}" TextWrapping="Wrap" IsVisible="False" FontSize="11"/>
+                                        <Button Classes="small highlight" x:Name="MorePhotos" Click="ShowMorePhotos" Content="{loc:Loc '更多图片'}"
+                                                HorizontalAlignment="Stretch" IsVisible="False"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                    <Border DockPanel.Dock="Top" Padding="16,7" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+                        <DockPanel x:Name="HistoryTools">
+                            <Border x:Name="ScopeBox" DockPanel.Dock="Right" Padding="3" Background="{DynamicResource ControlFill}" CornerRadius="10" VerticalAlignment="Center">
+                                <ListBox x:Name="Scope" SelectionChanged="FilterChanged" HorizontalAlignment="Center"
+                                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBoxItem Content="{loc:Loc '只看房主'}"/>
+                                    <ListBoxItem Content="{loc:Loc '全部消息'}"/>
+                                    <ListBoxItem Content="{loc:Loc '精华'}"/>
+                                </ListBox>
+                            </Border>
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="5">
+                                <Button x:Name="Previous" Classes="mini" ToolTip.Tip="{loc:Loc '加载更早的消息'}" Click="LoadPrevious">
+                                    <fi:FluentIcon Icon="History" FontSize="18"/>
+                                </Button>
+                                <Button x:Name="Latest" Classes="small" ToolTip.Tip="{loc:Loc '回到最新消息'}" Click="JumpLatest">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <fi:FluentIcon Icon="ArrowDown" FontSize="14" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="LatestLabel" Text="{loc:Loc '最新'}" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <CalendarDatePicker x:Name="Date" Width="145" VerticalAlignment="Center" FontSize="12" ToolTip.Tip="{loc:Loc '按日期查看历史消息'}"
+                                                    PlaceholderText="{loc:Loc '按日期查看'}" SelectedDateChanged="FilterChanged"/>
+                            </StackPanel>
+                            <TextBlock x:Name="Progress" Margin="8,0" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}"
+                                       VerticalAlignment="Center" FontSize="11" MaxLines="1"/>
+                        </DockPanel>
+                    </Border>
+                    <Border x:Name="Composer" DockPanel.Dock="Bottom" Padding="16,11,16,13"
+                            BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+                        <StackPanel x:Name="DraftArea" Spacing="8">
+                            <Border x:Name="QuotePanel" CornerRadius="8" Background="{DynamicResource QuoteFill}" IsVisible="False" Padding="10,2,4,2">
+                                <DockPanel>
+                                    <Button Classes="mini" DockPanel.Dock="Right" Click="ClearReply" ToolTip.Tip="{loc:Loc '取消回复'}">
+                                        <fi:FluentIcon Icon="Dismiss" FontSize="14"/>
+                                    </Button>
+                                    <fi:FluentIcon DockPanel.Dock="Left" Icon="ArrowReply" FontSize="16" Foreground="{StaticResource Accent}" Margin="0,0,8,0"/>
+                                    <TextBlock x:Name="QuoteText" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </Border>
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                <Button x:Name="Ask" Classes="small highlight" Height="38" Padding="10,0" CornerRadius="12"
+                                        ToolTip.Tip="{loc:Loc '翻牌提问'}" Click="OpenQuestion" AutomationProperties.Name="{loc:Loc '翻牌提问'}">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <fi:FluentIcon Icon="ChatMultipleHeart" IconVariant="Filled" FontSize="19" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="AskLabel" Text="翻牌" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <TextBox Grid.Column="1" x:Name="Draft" MaxLength="500" MinHeight="40" MaxHeight="100" AcceptsReturn="True"
+                                         IsUndoEnabled="False" TextWrapping="Wrap" Background="{DynamicResource ControlFill}"
+                                         Padding="12,8" CornerRadius="12" PlaceholderText="{loc:Loc '输入消息    Enter 发送，Shift + Enter 换行'}"/>
+                                <Button Grid.Column="2" x:Name="Gift" Classes="mini" IsEnabled="False" Click="OpenGifts" ToolTip.Tip="{loc:Loc '送礼物'}">
+                                    <fi:FluentIcon Icon="Gift" FontSize="23" Foreground="#DD609F"/>
+                                </Button>
+                                <Button Grid.Column="3" x:Name="SendButton" Classes="primary" Click="Send" Height="40" Width="86" Padding="4,0" CornerRadius="12" ToolTip.Tip="{loc:Loc '发送   Enter / Ctrl + Enter'}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <fi:FluentIcon x:Name="SendIcon" Icon="Send" FontSize="16" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SendLabel" Text="{loc:Loc '发送'}" FontSize="13" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <TextBlock x:Name="SendNote" Foreground="{StaticResource Accent}" FontSize="12" TextWrapping="Wrap" MaxLines="2" IsVisible="False"/>
+                        </StackPanel>
+                    </Border>
+                    <Grid Background="{DynamicResource ControlFill}">
+                        <ListBox x:Name="Feed" Margin="0,5">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="social:RoomLine">
+                                    <StackPanel Classes="messageRow">
+                                        <TextBlock IsVisible="{Binding StartsUnread}" Text="{Binding UnreadLabel}" Margin="0,5,0,9"
+                                                   HorizontalAlignment="Center" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="SemiBold"/>
+                                        <Border IsVisible="{Binding ShowDivider}" CornerRadius="10" Margin="0,4,0,7" HorizontalAlignment="Center"
+                                                Padding="10,2" Background="{DynamicResource QuoteFill}">
+                                            <TextBlock Text="{Binding Divider}" FontSize="11" Foreground="{DynamicResource Muted}"/>
+                                        </Border>
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <Border Grid.Column="{Binding AvatarColumn}" Width="54" VerticalAlignment="Top">
+                                                <Grid Classes="messageAvatar" HorizontalAlignment="{Binding Side}" Width="46" Height="46" IsVisible="{Binding ShowHeader}">
+                                                    <Border Width="42" Height="42" CornerRadius="21"
+                                                            BorderThickness="1" BorderBrush="{Binding Ring}" Background="{DynamicResource Surface}"/>
+                                                    <Border CornerRadius="19" Width="38" Height="38" Background="{Binding AvatarFill}" ClipToBounds="True">
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding Message.Initial}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                       IsVisible="{Binding #MessagePortrait.Source, Converter={x:Static converters:ObjectConverters.IsNull}}"
+                                                                       Foreground="{StaticResource Accent}" FontWeight="SemiBold"/>
+                                                            <Image x:Name="MessagePortrait" Width="38" Height="38" Stretch="UniformToFill" DataContextChanged="AvatarChanged"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                            <StackPanel Classes="messageBlock" Grid.Column="1" HorizontalAlignment="{Binding Side}"
+                                                        ToolTip.Tip="{Binding Message.TimeLabel}" Spacing="5">
+                                                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" HorizontalAlignment="{Binding Side}" ColumnSpacing="6"
+                                                      Margin="1,2,1,0" IsVisible="{Binding ShowHeader}">
+                                                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}"
+                                                               FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Classes="msgNick"/>
+                                                    <Border Grid.Column="1" IsVisible="{Binding ShowRole}" Background="#7560DB" CornerRadius="6" Padding="5,1">
+                                                        <TextBlock Text="{Binding Role}" FontSize="10" Foreground="White" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                    <Border Grid.Column="2" IsVisible="{Binding Message.HasLevel}" Background="{Binding LevelTint}" CornerRadius="8" Padding="6,1">
+                                                        <TextBlock Text="{Binding Message.LevelLabel}" Foreground="{Binding LevelColor}" FontSize="10" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="3" Text="VIP" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource SelectedInk}" VerticalAlignment="Center" IsVisible="{Binding Message.Vip}"/>
+                                                    <TextBlock Grid.Column="4" Text="{Binding Clock}" FontSize="12" Foreground="{DynamicResource ChatMeta}" VerticalAlignment="Center"/>
+                                                </Grid>
+                                                <Border Background="{DynamicResource QuoteFill}" Padding="10,7" CornerRadius="7" IsVisible="{Binding Message.HasQuote}"
+                                                        HorizontalAlignment="{Binding Side}">
+                                                    <DockPanel>
+                                                        <Border DockPanel.Dock="Left" Margin="0,0,8,0" Width="3" CornerRadius="1.5" Background="#A796E9"/>
+                                                        <TextBlock Text="{Binding DisplayQuote}" TextWrapping="Wrap" FontSize="13" LineHeight="21"
+                                                                   MaxLines="4" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource ChatMeta}"/>
+                                                    </DockPanel>
+                                                </Border>
+                                                <Grid ColumnDefinitions="Auto,*,Auto" HorizontalAlignment="{Binding Side}">
+                                                    <StackPanel Grid.Column="1" Classes="messageContent" Spacing="5" HorizontalAlignment="{Binding Side}">
+                                                        <Button Classes="attachment" Click="OpenAttachment" IsVisible="{Binding Message.HasAttachment}"
+                                                                AutomationProperties.Name="{Binding Message.AttachmentLabel}"
+                                                                ToolTip.Tip="{Binding Message.AttachmentLabel}" HorizontalAlignment="{Binding Side}">
+                                                          <Border CornerRadius="12" ClipToBounds="True" IsHitTestVisible="False">
+                                                            <Grid>
+                                                                <Border IsVisible="{Binding Message.HasPlayableCover}">
+                                                                    <Border.Background>
+                                                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                                                            <GradientStop Color="#384461" Offset="0"/>
+                                                                            <GradientStop Color="#181B2E" Offset="1"/>
+                                                                        </LinearGradientBrush>
+                                                                    </Border.Background>
+                                                                </Border>
+                                                                <social:RoomThumbnail x:Name="MessagePhoto" Classes="chatImage" DataContextChanged="PictureChanged"
+                                                                     MinHeight="88" MinWidth="88" Stretch="Uniform"/>
+                                                                <StackPanel IsVisible="{Binding Message.IsPhoto}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="5">
+                                                                    <fi:FluentIcon Icon="Image" FontSize="25" Foreground="{DynamicResource Quiet}"
+                                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                         IsVisible="{Binding #MessagePhoto.Source, Converter={x:Static converters:ObjectConverters.IsNull}}"/>
+                                                                    <TextBlock Text="{Binding #MessagePhoto.RetryLabel}" Foreground="{DynamicResource Muted}"
+                                                                        FontSize="12" HorizontalAlignment="Center"
+                                                                        IsVisible="{Binding #MessagePhoto.Failure, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"/>
+                                                                </StackPanel>
+                                                                <Grid IsVisible="{Binding Message.HasPlayableCover}">
+                                                                    <Border Classes="videoPlay" Width="46" Height="46" CornerRadius="23" Background="#AC131829"
+                                                                            BorderBrush="#55FFFFFF" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                        <fi:FluentIcon Icon="Play" IconVariant="Filled" Foreground="White" FontSize="22" Margin="3,0,0,0"
+                                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                    <Border Background="#AD121625" HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="5"
+                                                                            Padding="6,2" Margin="6" IsVisible="{Binding Message.CoverCaption, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}">
+                                                                        <TextBlock Text="{Binding Message.CoverCaption}" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
+                                                                    </Border>
+                                                                </Grid>
+                                                            </Grid>
+                                                          </Border>
+                                                        </Button>
+                                                        <Border Background="{Binding Bubble}" Padding="13,8" CornerRadius="{Binding Radius}"
+                                                                IsVisible="{Binding HasBubble}" HorizontalAlignment="{Binding Side}">
+                                                            <StackPanel Spacing="4">
+                                                                <SelectableTextBlock Classes="chatBody" Text="{Binding DisplayBody}" TextWrapping="Wrap"
+                                                                                     Foreground="{Binding Ink}" IsVisible="{Binding Message.HasBody}"/>
+                                                                <Border IsVisible="False" DataContextChanged="VoiceChanged" HorizontalAlignment="{Binding Side}"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="{Binding ActionColumn}" Classes="actions" Orientation="Horizontal"
+                                                                VerticalAlignment="Center" Spacing="2" Margin="6,0">
+                                                        <Button Classes="mini" Click="CopyMessage" ToolTip.Tip="{loc:Loc '复制文字'}" IsVisible="{Binding Message.HasBody}">
+                                                            <fi:FluentIcon Icon="Copy" FontSize="15"/>
+                                                        </Button>
+                                                        <Button Classes="mini" Click="Reply" ToolTip.Tip="{loc:Loc '回复'}" IsVisible="{Binding CanReply}">
+                                                            <fi:FluentIcon Icon="ArrowReply" FontSize="15"/>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Border Classes="flipStatus" IsVisible="{Binding HasStatus}" ToolTip.Tip="{Binding StatusTip}"
+                                                        Background="{DynamicResource QuoteFill}" CornerRadius="10" Padding="8,3"
+                                                        HorizontalAlignment="{Binding Side}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                                        <Ellipse Width="5" Height="5" Fill="{Binding StatusBrush}"/>
+                                                        <TextBlock FontSize="11" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontWeight="SemiBold"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Button x:Name="JumpUnread" Click="GoToUnread" IsVisible="False" Classes="small highlight"
+                                Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="17" Padding="12,6">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <fi:FluentIcon Icon="ArrowUp" FontSize="14" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="JumpUnreadText" FontSize="12" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <loc:LoadingSurface x:Name="ThreadLoading" Messages="True" IsVisible="False" IsHitTestVisible="False"/>
+                        <TextBlock x:Name="EmptyThread" Margin="22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center"/>
+                    </Grid>
+                </DockPanel>
+            </Grid>
+        </Border>
+        <Canvas x:Name="ChannelLayer" Grid.ColumnSpan="3" IsVisible="False">
+            <Border x:Name="ChannelMenu" Classes="card" CornerRadius="16" Padding="7" BoxShadow="0 6 22 0 #30172149"
+                    KeyboardNavigation.TabNavigation="Cycle">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{loc:Loc '切换频道'}" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Muted}" Margin="11,5,11,9"/>
+                    <ScrollViewer x:Name="ChannelScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="ChannelRows" Spacing="3"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Canvas>
+        <Border x:Name="PhotoPanel" Grid.ColumnSpan="3" CornerRadius="16" ClipToBounds="True" IsVisible="False"
+                KeyboardNavigation.TabNavigation="Cycle">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Color="#191925" Offset="0"/>
+                    <GradientStop Color="#101017" Offset="0.52"/>
+                    <GradientStop Color="#17171F" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.Styles>
+                <Style Selector="Button.photoTool">
+                    <Setter Property="Width" Value="38"/>
+                    <Setter Property="Height" Value="38"/>
+                    <Setter Property="CornerRadius" Value="12"/>
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="Foreground" Value="#EEEFF8"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="Cursor" Value="Hand"/>
+                </Style>
+                <Style Selector="Button.photoSide">
+                    <Setter Property="Width" Value="46"/>
+                    <Setter Property="Height" Value="46"/>
+                    <Setter Property="CornerRadius" Value="23"/>
+                    <Setter Property="Background" Value="#DC2B2B39"/>
+                    <Setter Property="BorderThickness" Value="1"/>
+                    <Setter Property="BorderBrush" Value="#26FFFFFF"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                </Style>
+                <Style Selector="Button.photoTool:pointerover /template/ ContentPresenter, Button.photoTool:focus-visible /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#49465E"/>
+                    <Setter Property="BorderBrush" Value="#77728D"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Style>
+                <Style Selector="Button.photoTool:pressed /template/ ContentPresenter">
+                    <Setter Property="Background" Value="#5B5379"/>
+                </Style>
+                <Style Selector="Button.photoTool:disabled /template/ ContentPresenter">
+                    <Setter Property="Foreground" Value="#878696"/>
+                    <Setter Property="Background" Value="Transparent"/>
+                </Style>
+            </Border.Styles>
+            <Grid RowDefinitions="66,*,76" TextElement.Foreground="#F5F5FB">
+                <Grid ColumnDefinitions="*,Auto,*" Margin="20,0,16,0">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,0,16,0" VerticalAlignment="Center">
+                        <Border CornerRadius="12" Background="#333046" Width="38" Height="38">
+                            <fi:FluentIcon Icon="ImageMultiple" Foreground="#C9BEFF" FontSize="21"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock x:Name="PhotoTitle" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="PhotoOrigin" FontSize="12" Foreground="#B0AFC4" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Grid>
+                    <Border Grid.Column="1" Background="#22222F" CornerRadius="17" VerticalAlignment="Center"
+                            BorderBrush="#19FFFFFF" BorderThickness="1" Padding="16,6">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock x:Name="PhotoIndex" FontWeight="SemiBold" FontSize="14"/>
+                            <TextBlock Text="/" Foreground="#89889B" FontSize="14"/>
+                            <TextBlock x:Name="PhotoCount" Foreground="#B9B8CC" FontSize="14"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBlock Text="Esc" FontSize="12" Foreground="#A8A7BD" VerticalAlignment="Center"/>
+                        <Button x:Name="ClosePhotoButton" Classes="photoTool" CornerRadius="19" Background="#2E2E3D" Click="ClosePhoto">
+                            <fi:FluentIcon Icon="Dismiss" FontSize="20"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <Grid Grid.Row="1">
+                    <Canvas x:Name="PhotoViewport" Background="Transparent" ClipToBounds="True"
+                            PointerWheelChanged="PhotoWheel" PointerPressed="PhotoPressed" PointerMoved="PhotoMoved"
+                            PointerReleased="PhotoReleased" PointerCaptureLost="PhotoCaptureLost">
+                        <social:RoomPhoto x:Name="LargePhoto" Stretch="Fill" RenderTransformOrigin="50%,50%"
+                               RenderOptions.BitmapInterpolationMode="HighQuality" IsHitTestVisible="False"/>
+                    </Canvas>
+                    <StackPanel x:Name="PhotoLoading" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12">
+                        <fi:FluentIcon Icon="Image" FontSize="34" Foreground="#9996B0" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="PhotoLoadingText" FontSize="14" Foreground="#CCCCDC" HorizontalAlignment="Center"/>
+                        <Button x:Name="RetryPhotoButton" Classes="photoTool" Background="#3C3852" Width="100" HorizontalAlignment="Center"
+                                Content="{loc:Loc '重试'}" Click="RetryPhoto" IsVisible="False"/>
+                    </StackPanel>
+                    <Button x:Name="PreviousPhotoButton" Classes="photoTool photoSide" HorizontalAlignment="Left"
+                            Margin="18,0,0,0" Click="PreviousPhoto">
+                        <fi:FluentIcon Icon="ChevronLeft" FontSize="22"/>
+                    </Button>
+                    <Button x:Name="NextPhotoButton" Classes="photoTool photoSide" HorizontalAlignment="Right"
+                            Margin="0,0,18,0" Click="NextPhoto">
+                        <fi:FluentIcon Icon="ChevronRight" FontSize="22"/>
+                    </Button>
+                </Grid>
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto,*" Margin="20,0">
+                    <TextBlock x:Name="PhotoHint" FontSize="12" Foreground="#AAA9BC" TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <Border Grid.Column="1" Padding="6" Background="#292937" CornerRadius="19" BorderBrush="#20FFFFFF"
+                            BorderThickness="1" BoxShadow="0 5 12 0 #38000000" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="3">
+                            <Button x:Name="PhotoLess" Classes="photoTool" Click="ZoomOutPhoto">
+                                <fi:FluentIcon Icon="ZoomOut" FontSize="21"/>
+                            </Button>
+                            <TextBlock x:Name="PhotoPercent" VerticalAlignment="Center" Width="54" TextAlignment="Center"
+                                       FontSize="14" FontWeight="SemiBold"/>
+                            <Button x:Name="PhotoMore" Classes="photoTool" Click="ZoomInPhoto">
+                                <fi:FluentIcon Icon="ZoomIn" FontSize="21"/>
+                            </Button>
+                            <Border Width="1" Height="19" Background="#484857" Margin="4,0"/>
+                            <Button x:Name="PhotoFitButton" Classes="photoTool" Click="FitPhoto">
+                                <fi:FluentIcon Icon="ZoomFit" FontSize="21"/>
+                            </Button>
+                            <Button x:Name="PhotoRotateButton" Classes="photoTool" Click="RotatePhoto">
+                                <fi:FluentIcon Icon="ArrowRotateClockwise" FontSize="21"/>
+                            </Button>
+                            <Border Width="1" Height="19" Background="#484857" Margin="4,0"/>
+                            <Button x:Name="RememberDirection" Classes="photoTool" Click="RememberPhotoDirection"
+                                    Width="NaN" Padding="10,0" FontSize="13" Background="#3F395D"/>
+                            <Button x:Name="SavePhotoButton" Classes="photoTool" Click="SavePhoto" Background="#4A406F"
+                                    Width="NaN" Padding="14,0">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <fi:FluentIcon Icon="ArrowDownload" FontSize="19" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{loc:Loc '保存图片'}" FontSize="13" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Grid.Column="2" x:Name="PhotoSaveStatus" FontSize="12" Foreground="#CBC3FF" Margin="12,0,0,0"
+                               TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="3"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
+

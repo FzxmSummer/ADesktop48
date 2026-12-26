@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Desktop48 · Avalonia</title>
+  <defs>
+    <linearGradient id="blue" x1=".25" y1="0" x2=".85" y2="1">
+      <stop stop-color="#049BFF"/><stop offset=".62" stop-color="#047DFB"/><stop offset="1" stop-color="#0863EE"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#blue)" d="M256 4 A252 252 0 0 0 256 508 H442 Q508 508 508 442 V256 A252 252 0 0 0 256 4Z"/>
+  <path fill="white" d="M256 64 A192 192 0 0 0 256 448 H429 Q448 448 448 429 V256 A192 192 0 0 0 256 64Z"/>
+  <circle cx="56" cy="256" r="39" fill="url(#blue)"/>
+  <circle cx="56" cy="256" r="23" fill="white"/>
+  <g transform="translate(111 39) scale(.665 .755) skewX(-6)" fill="url(#blue)">
+    <path d="M147 141 Q152 131 165 131 H204 Q219 131 210 146 L122 278 H174 V227 Q174 218 184 218 H221 Q231 218 231 227 V278 H247 Q257 278 257 288 V321 Q257 331 247 331 H231 V371 Q231 381 221 381 H184 Q174 381 174 371 V331 H73 Q58 331 58 316 V288 Q58 280 66 268Z"/>
+    <path fill-rule="evenodd" d="M360 126 C417 126 449 153 449 196 Q449 230 418 250 Q456 270 456 309 C456 357 418 386 360 386 C302 386 264 357 264 309 Q264 270 302 250 Q271 230 271 196 C271 153 303 126 360 126Z M360 174 C339 174 327 184 327 202 C327 220 342 230 360 230 C378 230 393 220 393 202 C393 184 381 174 360 174Z M360 275 C335 275 322 288 322 306 C322 326 337 337 360 337 C383 337 398 326 398 306 C398 288 385 275 360 275Z"/>
+  </g>
+  <text x="266" y="395" fill="#047BF5" text-anchor="middle" font-family="Segoe UI" font-weight="700" font-size="56" letter-spacing="0.5">Avalonia</text>
+</svg>

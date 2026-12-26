@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <!-- Converted from src/renderer/src/data/elections.ts, attributed to 48archive.top there. -->
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)elections.json" LogicalName="Desktop48.Members.elections.json" />
+  </ItemGroup>
+</Project>
