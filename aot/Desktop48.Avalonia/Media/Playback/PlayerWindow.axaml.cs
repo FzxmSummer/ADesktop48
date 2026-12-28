@@ -53,10 +53,15 @@ internal partial class PlayerWindow : Window
             Speed.Content = $"{Rates[_rateIndex]:0.##}×";
         }
         Title = $"{source.Title}  ·  ADesktop48";
-        Heading.Text = source.Title;
+        Heading.Text = source.Live && source.BroadcastKey?.StartsWith("show:",StringComparison.Ordinal)==true
+            ? (source.BiliRoom>0 ? "Bilibili" : Appearance.English ? "Pocket 48" : "口袋 48")+"   ·   "+source.Title
+            : source.Title;
         ToolTip.SetTip(Heading, source.Title);
-        CaptionHost.Child = Caption.Install(this, DragArea, true);
-        TitleIcon.Content = source.BiliRoom>0 ? AboutIcons.BiliMark(20,Brush.Parse("#58D8FF")) : IconView(source.Live ? Glyph.Live : Glyph.Video, 20);
+        CaptionHost.Child = Caption.Install(this, DragArea);
+        TitleIcon.Content = source.BiliRoom>0 ? AboutIcons.BiliMark(20,Brush.Parse("#00A1D6")) : IconView(source.Live ? Glyph.Live : Glyph.Video, 20);
+        InstallSnapshot();
+        Mini.IsVisible=source.Live;
+        MiniButton();
         AudienceIcon.Content = IconView(Glyph.People, 16);
         VisualButton(Pin, Glyph.Pin, Ui.L("窗口置顶"));
         VisualButton(Screen, Glyph.FullScreenMaximize, Ui.L("全屏   F11"));
@@ -133,7 +138,7 @@ internal partial class PlayerWindow : Window
 
     private void Compact(double width)
     {
-        ChatHost.Width = !_fullscreen && Source.Live ? SideWidth : width < 740 ? 280 : _fullscreen ? Math.Clamp(width * .235, 312, 380) : 312;
+        ChatHost.Width = _mini!=null ? MiniSide : !_fullscreen && Source.Live ? SideWidth : width < 740 ? 280 : _fullscreen ? Math.Clamp(width * .235, 312, 380) : 312;
         var available = PresentationWidth(width);
         bool compact = available < (Appearance.English ? 845 : 720);
         Volume.Width = compact ? 55 : _fullscreen && available >= 1120 ? 116 : 83;
@@ -153,6 +158,8 @@ internal partial class PlayerWindow : Window
         Seek.IsEnabled = _landingHidden;
         RefreshTimeline();
         _paused = false;
+        Mini.IsEnabled=_mini!=null;
+        Snapshot.IsEnabled=false;
         _ready = _audio = false;
         _health.Reset();
         SetResolution(0,0);
@@ -210,6 +217,8 @@ internal partial class PlayerWindow : Window
         _ticker.Stop();
         _orbit.Stop();
         _edge.Stop();
+        Mini.IsEnabled=_mini!=null;
+        Snapshot.IsEnabled=false;
         _ready = _seeking = _paused = false;
         _landingHidden = false;
         Seek.IsHitTestVisible = Seek.Focusable = true;
@@ -328,6 +337,9 @@ internal partial class PlayerWindow : Window
             case Key.Space when StartStop.IsEnabled: PlayClick(sender, e); break;
             case Key.F11:
             case Key.Escape when _fullscreen: ScreenClick(sender, e); break;
+            case Key.Escape when _mini!=null: LeaveMini(); break;
+            case Key.F7: SnapshotClick(sender,e); break;
+            case Key.F9 when Source.Live: MiniClick(sender,e); break;
             case Key.Escape when ChatHost.IsVisible: ToggleChat(sender, e); break;
             case Key.M: MuteClick(sender, e); break;
             case Key.F8 when Source.HasQualityModes: QualityClick(sender, e); break;
@@ -344,6 +356,7 @@ internal partial class PlayerWindow : Window
     {
         if (_closed) return;
         _closed = true;
+        _photoFeedback.Stop();
         _jump = _retryJump = _pausedDestination = null;
         RefreshTimeline();
         _ready = _seeking = false;

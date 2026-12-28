@@ -14,8 +14,9 @@ internal sealed partial class FeedView
 {
     private LiveIdle? idle;
     private DateTime waitingSince;
-    private BiliAccount? biliSession;
-    private BiliAccount BiliSession => biliSession ??= new();
+    // Live and stage pages share sign-in, logout and in-memory-only sessions.
+    private static readonly Lazy<BiliAccount> Session=new(()=>new BiliAccount());
+    private BiliAccount BiliSession => Session.Value;
 
     private bool UpdateLiveIdle()
     {

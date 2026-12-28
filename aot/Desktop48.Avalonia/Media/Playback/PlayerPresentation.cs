@@ -54,6 +54,8 @@ internal partial class PlayerWindow
         {
             if (_closed || e.Property != WindowStateProperty) return;
             if (WindowState != WindowState.Normal) _sizeChosen = true;
+            if (_mini!=null && WindowState is WindowState.Maximized or WindowState.FullScreen)
+                LeaveMini(restoreState:false);
             if (WindowState == WindowState.Minimized)
             {
                 CloseLayer();
@@ -121,6 +123,7 @@ internal partial class PlayerWindow
     private void ScreenClick(object? sender, RoutedEventArgs e)
     {
         if (_closed || WindowState == WindowState.Minimized) return;
+        if (_mini!=null) LeaveMini();
         if (!_fullscreen) _priorState = ReturnState(WindowState);
         // Let Avalonia restore the native placement, including the pre-maximize size and
         // monitor DPI. Writing Width/Height after the transition corrupts those bounds.
@@ -196,11 +199,19 @@ internal partial class PlayerWindow
     {
         bool narrow = width < 540;
         bool tiny = width < 324;
-        bool smallTitle = !_fullscreen && width < 630;
+        bool mini=_mini!=null;
+        bool smallTitle = !_fullscreen && (mini || width < 700);
+        bool slim=Layout.Bounds.Width<390;
+        Pin.IsVisible=!slim;
+        foreach (var button in new[]{Snapshot,Mini,Pin})
+        {
+            button.MinWidth=slim ? 27 : smallTitle ? 30 : 34;
+            button.Padding=default;
+        }
         CompactMeta.IsVisible = smallTitle;
         Badge.IsVisible = !smallTitle;
         Audience.IsVisible = !smallTitle && !string.IsNullOrWhiteSpace(Popularity.Text);
-        HostPortrait.IsVisible = !smallTitle || width >= 332;
+        HostPortrait.IsVisible = !smallTitle || Layout.Bounds.Width >= 408;
         DragArea.ColumnSpacing = smallTitle ? 6 : 10;
         DragArea.Margin = new Thickness(smallTitle ? 9 : 14,0,0,0);
         Heading.FontSize = smallTitle ? 13 : 15;
@@ -208,7 +219,24 @@ internal partial class PlayerWindow
         CaptionHost.Margin = new Thickness(smallTitle ? 2 : 7,0,0,0);
         CaptionHost.Padding = new Thickness(smallTitle ? 2 : 5,0,0,0);
         if (CaptionHost.Child is StackPanel caption)
-            foreach (var child in caption.Children) child.Width = smallTitle ? 30 : 38;
+            foreach (var child in caption.Children) child.Width = slim ? 26 : smallTitle ? 30 : 38;
+        if (mini)
+        {
+            HostPortrait.IsVisible=false;
+            Transport.Height=32;
+            ControlsBar.Padding=new Thickness(5,4);
+            StartStop.Width=StartStop.Height=30;
+            TransportLeft.Spacing=TransportRight.Spacing=1;
+            foreach (var button in new[]{Sound,CommentsButton,Options,ChatToggle,Save,Screen})
+            {
+                button.Height=30;
+                button.MinWidth=29;
+                button.Padding=new Thickness(2,0);
+            }
+            StatusDot.IsVisible=Clock.IsVisible=Volume.IsVisible=TransportDivider.IsVisible=false;
+            Transport.ColumnSpacing=0;
+            return;
+        }
 
         // One stable row even in a phone-shaped window. Keep the same buttons,
         // keyboard actions and flyouts. Move live metadata to the title area.
@@ -305,7 +333,7 @@ internal partial class PlayerWindow
     private void AlignOverlay()
     {
         if (_closed || Stage.Bounds.Width <= 0 || Stage.Bounds.Height <= 0) return;
-        double zoom = !_fullscreen ? 1 : Math.Clamp(Math.Min(Stage.Bounds.Width / 1050, Stage.Bounds.Height / 660), 1, 1.42);
+        double zoom = _mini!=null ? .87 : !_fullscreen ? 1 : Math.Clamp(Math.Min(Stage.Bounds.Width / 1050, Stage.Bounds.Height / 660), 1, 1.42);
         double obstruction = ControlsBar.IsVisible ? ControlsBar.Bounds.Height : 0;
         double width = _ready && !_audio ? Video.Width : Stage.Bounds.Width;
         double height = _ready && !_audio ? Video.Height : Stage.Bounds.Height;
@@ -317,7 +345,7 @@ internal partial class PlayerWindow
         _feed.Portrait=height>width;
         if (_autoRows)
         {
-            _feed.Rows=_feed.Portrait ? 3 : 4;
+            _feed.Rows=_mini!=null ? 2 : _feed.Portrait ? 3 : 4;
             if (_rowSlider!=null) _rowSlider.Value=_feed.Rows;
         }
         bool top=_feed.Top;

@@ -145,11 +145,13 @@ public sealed partial class MainWindow : Window
             InstallTray();
             SocialUnread.Changed += UpdateCounts;
             SocialUnread.Start();
+            if (!StartupProbe.Active) FollowAlerts.Attach(this);
         }
         Closing += Exit;
         Closed += (_, _) =>
         {
             EndThemeTransition();
+            FollowAlerts.Detach();
             RemoveTray();
             Account.Changed -= Changed;
             MicListener.Stop();

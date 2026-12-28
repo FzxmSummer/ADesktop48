@@ -19,6 +19,7 @@ internal sealed record ChatMessage(
     public long BubbleId { get; init; }
     public int ImageWidth { get; init; }
     public int ImageHeight { get; init; }
+    public bool IsSticker { get; init; }
     public bool IsSmallPicture => ImageWidth > 0 && ImageHeight > 0 && Math.Min(ImageWidth, ImageHeight) < 240;
     public bool HasLevel => Level > 0;
     public string LevelLabel => "Lv." + Level;
@@ -174,12 +175,16 @@ internal sealed record ChatMessage(
         GiftNotice? notice = null;
         RoomBroadcast? broadcast = null;
         JsonElement media = body;
+        bool sticker=false;
         bool audio = kind.StartsWith("AUDIO") || kind == "FLIPCARD_AUDIO";
         bool video = kind is "VIDEO" or "FLIPCARD_VIDEO";
         switch (kind)
         {
             case "IMAGE":
             case "EXPRESSIMAGE":
+                sticker=kind=="EXPRESSIMAGE" || body.Str("messageType").Equals("EXPRESSIMAGE",StringComparison.OrdinalIgnoreCase) ||
+                    Object(body.At("expressImgInfo")).ValueKind==JsonValueKind.Object ||
+                    Object(extra.At("expressImgInfo")).ValueKind==JsonValueKind.Object;
                 media = Nested(body,"expressImgInfo","imageInfo","imgInfo","attachment","image");
                 picture = PictureUrl(media);
                 if (picture.Length == 0) picture = PictureUrl(body);
@@ -187,6 +192,7 @@ internal sealed record ChatMessage(
                 if (picture.Length == 0)
                 {
                     var alternate = Object(item.At("msgContent"));
+                    sticker|=Object(alternate.At("expressImgInfo")).ValueKind==JsonValueKind.Object;
                     media = Nested(alternate,"expressImgInfo","imageInfo","imgInfo","attachment","image");
                     picture = First(PictureUrl(media),PictureUrl(alternate));
                 }
@@ -331,7 +337,7 @@ internal sealed record ChatMessage(
         return new ChatMessage(id, time, sender, senderId, avatar, text, quote, picture, play, label)
         {
             ServerMessageId = ulong.TryParse(item.Str("msgIdServer"),out var serverId) ? serverId : 0,
-            Gift = notice, Share = broadcast,
+            Gift = notice, Share = broadcast, IsSticker=sticker,
             MissingPhoto = kind is "IMAGE" or "EXPRESSIMAGE" && picture.Length == 0,
             MissingVideo = video && play.Length == 0,
             Flip = direct ? FlipCard.Parse(kind, item, body) : null,

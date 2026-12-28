@@ -23,7 +23,9 @@ internal static partial class FfmpegTools
 
     internal static Task<FileStream> OpenConverterAsync(CancellationToken ct) => OpenVerifiedAsync(Payload[0],ct);
 
-    // Hash only when a conversion is requested, off the UI thread. Retain the
+    internal static Task<FileStream> OpenProbeAsync(CancellationToken ct) => OpenVerifiedAsync(Payload[1],ct);
+
+    // Hash only when a tool is requested, off the UI thread. Retain the
     // read handle through process launch so the file cannot be swapped out.
     private static async Task<FileStream> OpenVerifiedAsync((string Name,long Bytes,string Sha256) item,CancellationToken ct)
     {

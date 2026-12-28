@@ -28,7 +28,7 @@ internal sealed partial class ResourcesView : UserControl
     private bool ListMode => lists[(int)kind];
     private readonly SheetPage sheet = new();
     private readonly Grid container = new();
-    private readonly TextBox query = SearchField(T("搜索文件或成员", "Find files or members"));
+    private readonly TextBox query = SearchField(T("文件、成员或日期", "File, member or date"));
     private readonly TextBlock summary = Label("", 13, Muted);
     private readonly TextBlock heading = Label("", 17, Ink, true);
     private readonly TextBlock stats = Label("", 12, Muted);
@@ -39,6 +39,8 @@ internal sealed partial class ResourcesView : UserControl
     private readonly Button refresh;
     private readonly string?[] selection = new string?[3];
     private SavedMedia[] catalog = [], matches = [], shown = [];
+    // Keep hit targets clear of the full, expanded overlay track even when auto-hidden.
+    private const double ScrollInset = 22;
     private int columns = 3;
     private bool binding, attached, initialized;
     private bool refreshPending, savingMember, recycling;
@@ -80,7 +82,29 @@ internal sealed partial class ResourcesView : UserControl
         sources.Name = "ResourceFolders";
         var add = Tool(Glyph.FolderAdd,T("添加文件夹","Add folder"),()=>PickFolder(false),true,true);
         add.Name = "AddResourceFolder";
-        var top = Row("Auto,*,Auto,Auto,Auto", Label(T("本地资源","Local files"),22,Ink,true),overview,refresh,sources,add);
+        select=Tool(Glyph.CheckmarkCircle,T("批量选择","Select"),()=>SelectMode(!Selecting),true);
+        select.Name="ResourceSelect";
+        groupFiles=Tool(Glyph.Folder,T("归类","Group"),GroupFiles,true);
+        groupFiles.Name="ResourceGroup";
+        string deleteTitle=T("删除","Delete");
+        deleteSelected=Tool(Glyph.Delete,deleteTitle,ConfirmBatchDelete,true);
+        deleteSelected.Name="ResourceBatchDelete";
+        deleteSelected.Content=Row("Auto,Auto",Symbol(Glyph.Delete,17,Skin.Risk),Label(deleteTitle,13,Skin.Risk,true));
+        ToolTip.SetTip(deleteSelected,T("删除所选文件   Del","Delete selected files   Del"));
+        ToolTip.SetTip(all,T("全选当前结果   Ctrl+A","Select all results   Ctrl+A"));
+        export=Tool(Glyph.ArrowExport,T("导出","Export"),()=>ExportSheet(SelectedItems()),true,true);
+        export.Name="ResourceExport";
+        all.Click+=(_,_) =>
+        {
+            bool check=all.IsChecked==true;
+            if (lastQuery!=query.Text) Filter();
+            all.IsChecked=check;
+            SelectAll();
+        };
+        bulk=Row("Auto,*,Auto,Auto,Auto",all,pickedCount,groupFiles,deleteSelected,export);
+        bulk.Margin=new Thickness(0,0,0,10);
+        bulk.IsVisible=false;
+        var top = Row("Auto,*,Auto,Auto,Auto,Auto", Label(T("本地资源","Local files"),22,Ink,true),overview,select,refresh,sources,add);
         query.MaxWidth=490;
         query.MinWidth=174;
         query.HorizontalAlignment=HorizontalAlignment.Stretch;
@@ -91,8 +115,10 @@ internal sealed partial class ResourcesView : UserControl
         AutomationProperties.SetName(sorting,T("排序方式","Sort by"));
         members = VirtualList<MemberGroup>(MemberRow, 4);
         members.Name = "ResourceMembers";
+        members.Margin=new Thickness(0,0,-9,0);
         files = VirtualList<SavedMedia[]>(FileRow, 12);
         files.Name = "ResourceFiles";
+        files.Margin = new Thickness(0,0,-11,0);
         members.SelectionChanged += (_, _) =>
         {
             if (binding || members.SelectedItem is not MemberGroup group) return;
@@ -127,7 +153,9 @@ internal sealed partial class ResourcesView : UserControl
         var tools=Row("1.2*,2*,Auto,Auto",Column(heading,stats),query,sorting,changeView);
         tools.ColumnDefinitions[0].MinWidth=144;
         tools.ColumnDefinitions[1].MaxWidth=490;
-        var right = PanelCard(Rows("Auto,*",tools,area),16);
+        var results=Rows("Auto,*",bulk,area);
+        results.RowSpacing=0;
+        var right = PanelCard(Rows("Auto,*",tools,results),16);
         var body = Row("22*,78*",side,right);
         body.ColumnDefinitions[0].MinWidth = 200;
         body.ColumnDefinitions[0].MaxWidth = 316;
@@ -158,6 +186,26 @@ internal sealed partial class ResourcesView : UserControl
         };
         KeyDown += (_, e) =>
         {
+            if (!sheet.IsOpen && preview==null && !query.IsKeyboardFocusWithin && !sorting.IsDropDownOpen &&
+                !recycling && !savingMember && !e.Handled)
+            {
+                if (e.Key==Key.A && e.KeyModifiers==KeyModifiers.Control)
+                {
+                    e.Handled=true;
+                    if (lastQuery!=query.Text) Filter();
+                    if (!Selecting) SelectMode(true);
+                    all.IsChecked=true;
+                    SelectAll();
+                    return;
+                }
+                if (e.Key==Key.Delete && e.KeyModifiers==KeyModifiers.None && Selecting && picked.Count>0)
+                {
+                    e.Handled=true;
+                    ConfirmBatchDelete();
+                    return;
+                }
+            }
+            if (e.Key==Key.Escape && Selecting && !sheet.IsOpen) { e.Handled=true; SelectMode(false); return; }
             if (e.Key == Key.Escape && preview == null && !sheet.IsOpen && !string.IsNullOrEmpty(query.Text))
             { e.Handled = true; query.Clear(); }
         };
@@ -238,7 +286,7 @@ internal sealed partial class ResourcesView : UserControl
         }
         else initials=Roundel(group.Member==null ? Glyph.PeopleTeam : Glyph.Folder,38);
         var line = Row("Auto,*,Auto", initials, Label(group.Title,14,Ink,true), Label(group.Count.ToString(),12,Muted));
-        line.Margin = new Thickness(8,7);
+        line.Margin = new Thickness(8,7,ScrollInset,7);
         ToolTip.SetTip(line,group.Title);
         return line;
     }
@@ -250,7 +298,8 @@ internal sealed partial class ResourcesView : UserControl
         string term = query.Text?.Trim() ?? "";
         var filtered = term.Length == 0 ? catalog : catalog.Where(f =>
             Path.GetFileName(f.FileName).Contains(term, StringComparison.OrdinalIgnoreCase) ||
-            f.Category.Contains(term,StringComparison.OrdinalIgnoreCase)).ToArray();
+            f.Category.Contains(term,StringComparison.OrdinalIgnoreCase) ||
+            char.IsAsciiDigit(term[0]) && f.Date.ToString("yyyy-MM-dd").StartsWith(term,StringComparison.Ordinal)).ToArray();
         var totals = new int[3];
         foreach (var file in filtered) totals[(int)file.Kind]++;
         for (int i=0;i<types.Count;i++) types[i].Count.Text=totals[i].ToString();
@@ -286,6 +335,12 @@ internal sealed partial class ResourcesView : UserControl
             _ => T("全部音频","All audio")
         } : group.Title;
         stats.Text = T($"{shown.Length} 个文件", $"{shown.Length} files") + "  ·  " + TotalSize(shown);
+        if (Selecting)
+        {
+            picked.IntersectWith(shown.Select(x=>x.FileName));
+            pickedSize=SelectedItems().Sum(x=>x.Bytes);
+            UpdateSelection();
+        }
         empty.IsVisible = shown.Length == 0;
         if (!empty.IsVisible) empty.Content = null;
         else if (!string.IsNullOrWhiteSpace(query.Text))
@@ -306,7 +361,7 @@ internal sealed partial class ResourcesView : UserControl
 
     private void Regroup(bool reset, int first = 0)
     {
-        double width = files.Bounds.Width;
+        double width = files.Bounds.Width - ScrollInset;
         int capacity = Math.Clamp((int)((width + 12) / 236), 2, 12);
         // Balance a short row without stretching one result across an entire wide display.
         int next = Math.Min(capacity, Math.Max(shown.Length, (int)Math.Ceiling((width + 12) / 374)));
@@ -338,7 +393,7 @@ internal sealed partial class ResourcesView : UserControl
     private Control FileRow(SavedMedia[] items)
     {
         if (ListMode) return FileLine(items[0]);
-        var panel = new Grid { ColumnSpacing = 12 };
+        var panel = new Grid { ColumnSpacing = 12, Margin=new Thickness(0,0,ScrollInset,0) };
         var previews = new List<Grid>(items.Length);
         panel.SizeChanged += (_, e) =>
         {
@@ -382,10 +437,11 @@ internal sealed partial class ResourcesView : UserControl
             details.Name = "ResourceDetails";
             details.BorderThickness = new Thickness(0);
             details.Padding = new Thickness(4);
+            BindDetails(open,file);
             var title = Label(file.Title,14,Ink,true);
             ToolTip.SetTip(title,Path.GetFileName(file.FileName));
-            var label = Column(title,Label($"{file.Category}  ·  {file.Date:MM-dd}  ·  {file.Size}",11,Muted));
-            var footer = Row("*,Auto,Auto",label,details,DeleteButton(file));
+            var label = Column(title,Label($"{CommentTag(file)}{file.Category}  ·  {file.Date:MM-dd}  ·  {file.Size}",11,Muted));
+            var footer = Selecting ? Row("*,Auto",label,Tick(file)) : Row("*,Auto,Auto",label,details,DeleteButton(file));
             footer.ColumnSpacing = 3;
             var card = Column(open,footer);
             card.Spacing = 7;
@@ -398,6 +454,7 @@ internal sealed partial class ResourcesView : UserControl
 
     private void Open(SavedMedia file)
     {
+        if (Selecting) { Toggle(file); return; }
         if (file.Kind != FileKind.Photo) { if (!StartupProbe.Active) MediaHub.PlayLocal(file.FileName); return; }
         if (preview != null) return;
         focus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
@@ -417,38 +474,6 @@ internal sealed partial class ResourcesView : UserControl
         if (attached) { focus?.Focus(); if (refreshPending) Refresh(); }
         focus = null;
         return true;
-    }
-
-    private void Details(SavedMedia file)
-    {
-        var member = new TextBox { MaxLength = 36, Text = file.Member, PlaceholderText = T("留空归入未分类","Leave blank for Unsorted") };
-        var feedback = Label("",12,Muted);
-        var save = Tool(Glyph.Checkmark,T("保存分类","Save group"), () => {}, true, true);
-        save.Click += (_,_) => SaveMember();
-        async void SaveMember()
-        {
-            if (savingMember || recycling || !save.IsAttachedToVisualTree()) return;
-            string text = member.Text?.Trim() ?? "";
-            savingMember = true;
-            save.IsEnabled = false;
-            bool ok;
-            try { ok = await Task.Run(() => DownloadIndex.Register(file.FileName, text)); }
-            finally { savingMember = false; }
-            if (!attached || !save.IsAttachedToVisualTree()) return;
-            save.IsEnabled = true;
-            if (!ok) { feedback.Text = T("保存失败，请检查本地权限","Could not save the group"); return; }
-            selection[(int)file.Kind] = text;
-            sheet.Close();
-            saveTimer.Stop();
-            Refresh();
-        }
-        var fields = Column(Paragraph(Path.GetFileName(file.FileName)),Label($"{file.Date:yyyy-MM-dd HH:mm}   ·   {file.Size}",13,Muted),
-            Paragraph(Path.GetDirectoryName(file.FileName) ?? "",Muted),
-            Row("*,*",OpenDirectory(file),DeleteButton(file,true)),
-            Label(T("成员","Member"),14,Ink,true), member,
-            Paragraph(T("只修改资源页的归类，原文件名和位置保持不变。","Changes only how this file is grouped. The file stays in place."),Muted),save,feedback);
-        fields.Spacing = 12;
-        sheet.Show(T("文件详情","File details"),fields);
     }
 
     private void ManageFolders()

@@ -16,6 +16,86 @@ internal partial class PlayerWindow
 {
     // Explicit offline checks only. The visual fixture uses the same chat parser callbacks and drawing
     // code as the HWND layer. NativeVideoChecks independently plays a generated, silent clip.
+    // Render window chrome only. No media URL is opened, and no chat subscription is started.
+    internal static void CheckTheme(string output,Action<bool,string> check)
+    {
+        if (!StartupProbe.Active) throw new InvalidOperationException();
+        var sample=FollowBubble.Sample();
+        var player=new PlayerWindow(new StreamSource("Preview",new Uri("https://example.invalid"),true));
+        bool initial=Appearance.Dark;
+        try
+        {
+            player.SetBroadcast(sample.Live! with { Host=sample.Name });
+            player.Content=null;
+            player.Stage.Children.Remove(player.Video);
+            using var surface=new EmbeddableControlRoot { Content=player.Layout,Width=790,Height=710 };
+            surface.Prepare();
+            var chat=(LiveChatPanel)player.ChatHost.Child!;
+            player.SetChatOpen(true);
+            chat.LoadPreview();
+            var compact=MiniSize(9d/16,new Size(1440,860),true);
+            player._mini=new(default,new Size(790,710),new Size(248,280),WindowState.Normal,false,true,0);
+            player.MiniButton();
+            player.TopBar.Height=MiniHeader;
+            chat.SetCompact(true);
+            player.Compact(compact.Width);
+            surface.Width=compact.Width;
+            surface.Height=compact.Height;
+            player.Layout.Measure(compact);
+            player.Layout.Arrange(new Rect(compact));
+            for (int i=0;i<4;i++) { Dispatcher.UIThread.RunJobs(); player.Layout.UpdateLayout(); }
+            using (var mini=new RenderTargetBitmap(PixelSize.FromSize(compact,1)))
+            {
+                mini.Render(player.Layout);
+                mini.Save(Path.Combine(output,"Player-mini.png"),PngBitmapEncoderOptions.Default);
+            }
+            check(player.Stage.Bounds.Width>=248 && player.ChatHost.Bounds.Width==MiniSide &&
+                player.Screen.TranslatePoint(new Point(player.Screen.Bounds.Width,0),player.Layout)?.X<=player.Stage.Bounds.Width+1 &&
+                player.Heading.Bounds.Width>100 && chat.Bounds.Height>340,
+                "Portrait mini window fits player tools, conversation and header");
+            check(MiniCorner(new PixelRect(100,150,1600,900),default,1.5,new Size(500,400))==new PixelPoint(926,426),
+                "Mini player uses scaled work area and monitor origin");
+            player._mini=null;
+            player.TopBar.Height=56;
+            player.MiniButton();
+            chat.SetCompact(false);
+            player.Compact(790);
+            surface.Width=790;
+            surface.Height=710;
+            foreach (var dark in new[]{initial,!initial})
+            {
+                Appearance.SetDark(dark);
+                player.Layout.Measure(new Size(790,710));
+                player.Layout.Arrange(new Rect(0,0,790,710));
+                for (int i=0;i<3;i++) { Dispatcher.UIThread.RunJobs(); player.Layout.UpdateLayout(); }
+                check(player.Layout.Background==Skin.Surface && player.Heading.Foreground==Skin.Ink &&
+                    chat.Background==Skin.Surface && player.ChatHost.Child==chat &&
+                    player.Clock.Foreground==Skin.Ink && (Skin.Surface.Color.R<128)==dark &&
+                    player.ControlsBar.Background is LinearGradientBrush bar &&
+                    (bar.GradientStops[0].Color.R<128)==dark,
+                    $"Open player follows {(dark ? "dark" : "light")} palette in place, retaining the chat panel");
+                using var bitmap=new RenderTargetBitmap(new PixelSize(790,710));
+                bitmap.Render(player.Layout);
+                bitmap.Save(Path.Combine(output,dark ? "Player-dark.png" : "Player-light.png"),PngBitmapEncoderOptions.Default);
+                var bounds=player.Stage.Bounds;
+                chat.SelectRank(true);
+                for (int i=0;i<3;i++) { Dispatcher.UIThread.RunJobs(); player.Layout.UpdateLayout(); }
+                check(player.Stage.Bounds==bounds && chat.Bounds.Width>250 && player.Popularity.Text=="",
+                    "Switching to contributions keeps video bounds and avoids duplicate metrics");
+                using var rank=new RenderTargetBitmap(new PixelSize(790,710));
+                rank.Render(player.Layout);
+                rank.Save(Path.Combine(output,dark ? "Contributions-dark.png" : "Contributions-light.png"),PngBitmapEncoderOptions.Default);
+                chat.SelectRank(false);
+                player.Layout.UpdateLayout();
+            }
+        }
+        finally
+        {
+            Appearance.SetDark(initial);
+            player.OnClosed(null,EventArgs.Empty);
+        }
+    }
+
     internal static int CheckPlayer(bool english = false)
     {
         var dir = Path.Combine(Path.GetTempPath(), "Desktop48-player-" + Environment.ProcessId);
@@ -220,7 +300,7 @@ internal partial class PlayerWindow
         chat.LoadPreview();
         Canvas.FixedTime = Environment.TickCount64 + 1000;
         Canvas.IsVisible = true;
-        Check(_showComments && !ChatHost.IsVisible && _feed.Count == 5 && Popularity.Text == (Appearance.English ? $"{1264:N0} online" : $"{1264:N0} 在线"),"Overlay events when chat sidebar is collapsed");
+        Check(_showComments && !ChatHost.IsVisible && _feed.Count == 5 && Popularity.Text == (Appearance.English ? $"109 online  ·  {8751:N0} gifts" : $"109 在线  ·  {8751:N0} 礼物"),"Overlay events when chat sidebar is collapsed");
         void CheckAuto(double ratio, int w, int h, string label)
         {
             _ratio = ratio;
@@ -263,6 +343,11 @@ internal partial class PlayerWindow
         Arrange(450,913);
         SetChatOpen(true);
         Save("Chat",1050,700);
+        var contentBounds=Stage.Bounds;
+        chat.SelectRank(true);
+        Save("Contributions",1050,700);
+        Check(Stage.Bounds==contentBounds && Popularity.Text=="","Contributions preserve frame and replace header metrics");
+        chat.SelectRank(false);
         Save("Small",610,420);
         CheckStable("Narrow window with chat");
         SetChatOpen(false);

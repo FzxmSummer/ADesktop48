@@ -67,7 +67,11 @@ internal partial class PlayerWindow
                 try
                 {
                     await BiliDanmaku.Listen(room,()=>Status($"已连接 B 站弹幕 · {room}",$"Bilibili chat · {room}",true),
-                        (name,text)=>queue.Writer.TryWrite((name,text)),attempt.Token,i);
+                        (name,text)=>
+                        {
+                            if (CommentCapture.Key(source) is { } key) CommentCapture.Receive(key,text);
+                            queue.Writer.TryWrite((name,text));
+                        },attempt.Token,i);
                     return;
                 }
                 catch (BiliDanmaku.Unavailable) { throw; }

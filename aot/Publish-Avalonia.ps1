@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$Destination = 'release\Avalonia-AOT-preview.32')
+param([string]$Destination = 'release\Avalonia-AOT-preview.38')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $previousTemp=$env:TEMP

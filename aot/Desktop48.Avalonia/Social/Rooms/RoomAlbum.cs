@@ -11,13 +11,17 @@ namespace Desktop48.Social;
 
 public partial class RoomsView
 {
+    private enum AlbumMode { Photos, Stickers, All }
+    private AlbumMode albumMode;
     private bool hideSmall;
     private int displayLimit = 9;
     private CancellationTokenSource? saving;
     private static Cursor? albumHand;
     private static Cursor AlbumHand => albumHand ??= new(StandardCursorType.Hand);
 
-    private bool InAlbum(ChatMessage m) => m.IsPhoto && !m.HasPlayer && (!hideSmall || !m.IsSmallPicture);
+    private bool InAlbum(ChatMessage m) => m.IsPhoto && !m.HasPlayer &&
+        (albumMode==AlbumMode.All || m.IsSticker==(albumMode==AlbumMode.Stickers)) &&
+        (!hideSmall || !m.IsSmallPicture);
     private IEnumerable<ChatMessage> AlbumPhotos() => messages.Select(line => line.Message).Where(InAlbum);
 
     private sealed class AlbumTile : Border
@@ -49,13 +53,34 @@ public partial class RoomsView
         }
     }
 
-    private void ToggleSmall(object? sender, RoutedEventArgs e)
+    private void ConfigureAlbum()
     {
-        hideSmall = !hideSmall;
-        displayLimit = 9;
-        SmallFilter.Classes.Set("highlight", hideSmall);
-        ToolTip.SetTip(SmallFilter, hideSmall ? Ui.L("显示全部图片") : Ui.L("隐藏短边小于 240 像素的小图"));
-        RefreshGallery();
+        string[] labels=Appearance.English ? ["Photos","Stickers","All"] : ["照片","表情","全部"];
+        var choices=new StackPanel { Spacing=4,MinWidth=154 };
+        var flyout=new Flyout { Content=choices };
+        SmallFilter.Flyout=flyout;
+        ToolTip.SetTip(SmallFilter,Appearance.English ? "Filter photos and stickers" : "筛选照片、表情和小图");
+        AlbumFilterLabel.Text=labels[0];
+        foreach (var mode in Enum.GetValues<AlbumMode>())
+        {
+            var button=new RadioButton { Content=labels[(int)mode],IsChecked=mode==albumMode };
+            button.Click+=(_,_)=> { albumMode=mode; Apply(); };
+            choices.Children.Add(button);
+        }
+        var small=new CheckBox { Content=Appearance.English ? "Hide small images" : "隐藏小图" };
+        ToolTip.SetTip(small,Ui.L("隐藏短边小于 240 像素的小图"));
+        small.Click+=(_,_)=> { hideSmall=small.IsChecked==true; Apply(); };
+        choices.Children.Add(new Separator());
+        choices.Children.Add(small);
+
+        void Apply()
+        {
+            displayLimit=9;
+            AlbumFilterLabel.Text=labels[(int)albumMode]+(hideSmall ? " ·" : "");
+            SmallFilter.Classes.Set("highlight",hideSmall || albumMode!=AlbumMode.Photos);
+            flyout.Hide();
+            RefreshGallery();
+        }
     }
 
     private void ShowMorePhotos(object? sender, RoutedEventArgs e)
@@ -95,7 +120,7 @@ public partial class RoomsView
         UpdateAlbumViewport();
         GalleryTitle.Text = (Appearance.English ? "Album" : Ui.L("相册")) + "  " + count;
         NoPhotos.IsVisible = count == 0;
-        NoPhotos.Text = hideSmall ? Ui.L("没有符合条件的图片") : Ui.L("当前消息中还没有图片");
+        NoPhotos.Text = hideSmall || albumMode!=AlbumMode.All ? Ui.L("没有符合条件的图片") : Ui.L("当前消息中还没有图片");
         DownloadGallery.IsEnabled = saving != null || count != 0;
         MorePhotos.IsVisible = count > displayLimit;
     }

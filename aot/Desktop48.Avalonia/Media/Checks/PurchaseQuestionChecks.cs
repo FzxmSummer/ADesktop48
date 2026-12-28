@@ -39,8 +39,17 @@ internal sealed partial class PurchaseWindow
             bool closed=false;
             window._text.CaretIndex=draft.Length;
             var palette=EmojiPicker.Palette(window._text,()=>closed=true);
-            snapshot(new Border { Background=Skin.Surface, Padding=new Avalonia.Thickness(12), Child=palette },312,234,"QuestionEmoji");
-            var choices=palette.GetVisualDescendants().OfType<Button>().ToArray();
+            snapshot(new Border { Background=Skin.Surface, Padding=new Avalonia.Thickness(12), Child=palette },312,244,"QuestionEmoji");
+            var choices=palette.GetVisualDescendants().OfType<Button>().Where(b=>b.Name=="EmojiChoice").ToArray();
+            var groups=palette.GetVisualDescendants().OfType<Button>().Where(b=>b.Name=="EmojiCategory").ToArray();
+            var seen=new HashSet<string>();
+            foreach (var tab in groups.Reverse())
+            {
+                tab.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                foreach (var key in choices) seen.Add((string)key.Content!);
+            }
+            check(groups.Length==7 && seen.Count==280 && window._text.Text==draft && !closed,
+                "Seven tabs reuse forty buttons and offer 280 unique emoji without editing the draft");
             choices[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             check(choices.Length==40 && closed && window.BuildOrder()?.Content==draft+"😊" && submitted==0,
                 "Selecting an emoji updates the fee review draft without submission");

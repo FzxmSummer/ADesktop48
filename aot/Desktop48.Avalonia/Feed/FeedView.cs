@@ -667,17 +667,28 @@ internal sealed partial class FeedView : UserControl
         Status(Ui.L("正在获取播放地址…"));
         try
         {
+            bool preferBili=item.IsShow && item.IsLive && AppState.Settings.PreferBiliStage;
+            if (preferBili && await BiliPlayback.TryStageAsync(item,BiliSession,ct) is { } stage)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (download) MediaHub.Download(stage);
+                else MediaHub.OpenPlayer(stage);
+                Status("Bilibili  ·  "+item.FullTitle);
+                return;
+            }
+            ct.ThrowIfCancellationRequested();
             var (url, comments) = await FeedQuery.StreamAsync(item,ct);
             if (ct.IsCancellationRequested) return;
             if (download)
             {
                 if (StreamSource.FromNetwork(item.FullTitle,url,null,item.IsLive) is { } source)
-                    MediaHub.Download(source with { BroadcastKey=item.RecordingKey });
+                    MediaHub.Download(source with { BroadcastKey=item.RecordingKey, PreferHighQuality=item.IsShow, Comments=item.IsLive ? null : ReplayComments.TrustedAddress(comments) });
             }
             else if (item.IsLive && item.Personal) LivePlayback.Play(item,url,LivePlayback.RefreshAddress(item,login!));
             else MediaHub.Play(item.FullTitle,url,Images.Normalize(item.Cover),live:item.IsLive,comments:comments,
-                preferHighQuality:item.IsShow, show:item.IsShow ? item : null, broadcastKey:item.RecordingKey, renew:LivePlayback.RefreshAddress(item,login!));
-            if (idle == null) Status(item.FullTitle); else idle.Header();
+                photoMember:item.Personal ? item.Host : null, preferHighQuality:item.IsShow, show:item.IsShow ? item : null, broadcastKey:item.RecordingKey, renew:LivePlayback.RefreshAddress(item,login!));
+            if (preferBili) Status((Appearance.English ? "Using Pocket 48" : "已回落至口袋 48")+"  ·  "+item.FullTitle);
+            else if (idle == null) Status(item.FullTitle); else idle.Header();
         }
         catch (Exception ex) { if (!ct.IsCancellationRequested) Status(ex.Message); }
         finally { resolving.Remove(item.Id); }

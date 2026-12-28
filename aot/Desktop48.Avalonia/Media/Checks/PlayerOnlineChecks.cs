@@ -133,7 +133,7 @@ internal partial class PlayerWindow
         flyout.ShowAt(trigger);
         NativeClipChecks.Flush(this);
         if(flyout.Content is not Control panel || !flyout.IsOpen) throw new InvalidOperationException("Picker did not open");
-        var buttons=panel.GetVisualDescendants().OfType<Button>().ToArray();
+        var buttons=panel.GetVisualDescendants().OfType<Button>().Where(b=>b.Name=="EmojiChoice").ToArray();
         if(buttons.Length!=40) throw new InvalidOperationException($"Unexpected choices {buttons.Length}");
         buttons[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         NativeClipChecks.Flush(this);
@@ -146,7 +146,7 @@ internal partial class PlayerWindow
         if(EmojiPicker.Insert(input,"😁") || input.Text.Length!=99 ||
             trigger.TranslatePoint(default,input) is not { } pos || pos.X+trigger.Bounds.Width>input.Bounds.Width)
             throw new InvalidOperationException("Invalid live emoji length or bounds");
-        log.WriteLine("PASS Live picker opened 40 choices, inserted at caret, dismissed, respected 100 limit and rendered Pocket tags");
+        log.WriteLine("PASS Live picker opened a page of 40 choices, inserted at caret, dismissed, respected 100 limit and rendered Pocket tags");
         input.Clear();
         SetChatOpen(false);
     }
@@ -245,6 +245,39 @@ internal partial class PlayerWindow
                 return;
             }
             ExerciseLiveEmoji(log);
+            NativeClipChecks.Flush(this);
+            var decoder=_player;
+            var placement=ClientSize;
+            var position=Position;
+            var pinned=Topmost;
+            var panel=ChatHost.Child;
+            MiniClick(null,new RoutedEventArgs());
+            NativeClipChecks.Flush(this);
+            if (_mini==null || !ChatHost.IsVisible || ChatHost.Child!=panel || !Topmost || Stage.Bounds.Width<240 ||
+                !Mini.IsVisible || !Snapshot.IsEnabled || Math.Abs(ChatHost.Bounds.Width-MiniSide)>1)
+                throw new InvalidOperationException($"Mini layout {ClientSize} {Stage.Bounds} chat={ChatHost.IsVisible} snapshot={Snapshot.IsEnabled}");
+            log.WriteLine($"PASS Mini live layout {ClientSize}, video stage {Stage.Bounds.Size} and chat {ChatHost.Bounds.Size}");
+            Advance(1500);
+            SnapshotClick(null,new RoutedEventArgs());
+            Until(()=>!_savingFrame,"saving snapshot");
+            var photo=DownloadIndex.Read([AppState.DataFolder],default).SingleOrDefault(f=>f.Member=="直播测试" && f.Kind==FileKind.Photo);
+            if (photo==null || !CompleteFrame(photo.FileName)) throw new InvalidOperationException("Snapshot was not saved: "+FrameText.Text);
+            using (var png=new Bitmap(photo.FileName))
+            {
+                if (png.PixelSize.Width<100 || png.PixelSize.Height<100) throw new InvalidOperationException("Snapshot size");
+                log.WriteLine($"PASS Native video frame {png.PixelSize} archived under member");
+            }
+            SetChatOpen(false);
+            NativeClipChecks.Flush(this);
+            SetChatOpen(true);
+            NativeClipChecks.Flush(this);
+            LeaveMini();
+            NativeClipChecks.Flush(this);
+            if (_mini!=null || ChatHost.IsVisible || ChatHost.Child!=panel || _player!=decoder ||
+                Math.Abs(ClientSize.Width-placement.Width)>1 || Math.Abs(ClientSize.Height-placement.Height)>1 ||
+                Topmost!=pinned || Math.Abs(Position.X-position.X)>2 || Math.Abs(Position.Y-position.Y)>2)
+                throw new InvalidOperationException($"Restore {placement} {position} -> {ClientSize} {Position}");
+            log.WriteLine("PASS Mini toggle preserves decoder, chat session, size, position and pin state");
             Advance(18000);
             return;
         }

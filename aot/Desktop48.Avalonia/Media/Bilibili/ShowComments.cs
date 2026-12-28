@@ -70,7 +70,7 @@ public partial class BiliView
         return match;
     }
 
-    internal static async Task<long> FindStage(Broadcast show,CancellationToken ct)
+    internal static async Task<long> FindStage(Broadcast show,CancellationToken ct,bool waitForStart=true)
     {
         var ids=Candidates(show);
         async Task<(long Official,Room Room)?> Lookup(long id)
@@ -78,7 +78,7 @@ public partial class BiliView
             try { return (id,await BiliLiveApi.RoomAsync(id,null,ct)); }
             catch (BiliLiveApi.Problem) { return null; }
         }
-        foreach (int delay in new[]{0,8000,16000,32000,48000})
+        foreach (int delay in waitForStart ? new[]{0,8000,16000,32000,48000} : [0])
         {
             await Task.Delay(delay,ct);
             var results=await Task.WhenAll(ids.Select(Lookup));

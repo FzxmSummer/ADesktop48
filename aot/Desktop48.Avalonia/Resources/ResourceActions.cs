@@ -103,8 +103,20 @@ internal sealed partial class ResourcesView
             return;
         }
 
-        var target = await Task.Run(() => ResourceRecycle.Inspect(file));
-        if (!attached || !content.IsAttachedToVisualTree()) return;
+        // A fast metadata lookup can finish before the ScrollViewer has realized its content.
+        // Populate this panel even then. Only a live, attached confirmation may start recycling.
+        RecycleTarget? target;
+        try
+        {
+            target = await Task.Run(() => ResourceRecycle.Inspect(file)).WaitAsync(TimeSpan.FromSeconds(4));
+        }
+        catch (TimeoutException)
+        {
+            Error(T("磁盘响应超时，未删除文件。请检查磁盘连接或占用情况后重试。",
+                "Disk inspection timed out. Nothing was deleted. Check the drive and retry."));
+            return;
+        }
+        if (!attached) return;
         if (target == null)
         {
             Error(T("无法安全回收此文件。仅支持本机 NTFS 固定盘上的普通文件。请检查文件是否已移动、被占用、只读或位于链接目录。",
@@ -114,6 +126,9 @@ internal sealed partial class ResourcesView
         if (file.Kind == FileKind.Photo) icon.Child = LocalPhotos.Thumbnail(file.FileName);
         message.Text = T("仅将上方这一个文件移至 Windows 回收站。可在回收站还原。若系统无法回收，操作将停止。",
             "Only this file will move to the Windows Recycle Bin, where it can be restored. If recycling is unavailable, the operation will stop.");
+        if (file.HasComments)
+            message.Text+=T("关联的弹幕档案无法从回收站还原，如需保留请先导出。",
+                " Saved comments cannot be restored from the Recycle Bin. Export them first if needed.");
         message.Foreground = Ink;
         confirm.IsEnabled = true;
         confirm.Click += async (_,_) =>

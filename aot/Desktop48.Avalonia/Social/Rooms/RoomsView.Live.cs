@@ -12,7 +12,9 @@ public partial class RoomsView
     private CancellationTokenSource? liveRequest;
     private HashSet<string> liveMembers = [];
     private readonly HashSet<RoomLiveIndicator> indicators = [];
-    internal bool CanAnimateLive => !StartupProbe.Active && ActiveWindow;
+    // A visible room list can sit beside a focused player. Focus still gates reads and network work.
+    internal bool CanAnimateLive => !StartupProbe.Active && mounted && IsEffectivelyVisible && !PhotoPanel.IsVisible &&
+        pageWindow is { IsVisible:true, WindowState:not WindowState.Minimized };
 
     private void UpdateLiveHeader()
     {
@@ -95,6 +97,12 @@ public partial class RoomsView
     private void VisibilityChanged(object? sender,EventArgs e)
     {
         foreach (var indicator in indicators) indicator.Sync();
+        if (mounted && !direct && !StartupProbe.Active)
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!mounted) return;
+                foreach (var indicator in indicators) indicator.Sync();
+            }, DispatcherPriority.Loaded);
         if (!ActiveWindow || StartupProbe.Active)
         {
             if (nearBottom) captureOnReturn=true;

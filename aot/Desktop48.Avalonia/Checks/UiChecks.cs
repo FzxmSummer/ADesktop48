@@ -52,6 +52,31 @@ internal static class UiChecks
         catch (Exception ex) { log.WriteLine(ex); return 2; }
     }
 
+    private static void CheckAlerts(Action<bool,string> check,string output)
+    {
+        var sample=FollowBubble.Sample();
+        var state=new FollowState();
+        var first=sample.Live!;
+        var second=first with {Id="2",Radio=true};
+        check(!state.NewSessions([first],10).Any() && state.NewSessions([first,second],20).SequenceEqual([second]) &&
+            !state.NewSessions([first,second],30).Any(),"Alerts ignore existing broadcasts, announce new radio sessions once");
+        check(!state.Microphone("1",true,10) && !state.Microphone("1",false,20) && state.Microphone("1",true,30) &&
+            !state.Microphone("1",false,50) && !state.Microphone("1",true,70) && state.RecentlyChecked("1",80),
+            "Mic alerts use an offline-to-online edge and suppress rapid changes");
+        bool room=false,open=false,closed=false;
+        var card=FollowBubble.Card(sample,r=>{ if (r) room=true; else open=true; },()=>closed=true);
+        using var surface=new EmbeddableControlRoot { Content=card,Width=352,Height=106 };
+        surface.Prepare();
+        card.Measure(new Size(352,106));
+        card.Arrange(new Rect(0,0,352,106));
+        card.UpdateLayout();
+        using var bmp=new RenderTargetBitmap(new PixelSize(352,106));
+        bmp.Render(card);
+        bmp.Save(Path.Combine(output,"FollowAlert.png"),PngBitmapEncoderOptions.Default);
+        foreach (var b in card.GetVisualDescendants().OfType<Button>()) b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        check(room && open && closed && card.Bounds.Height<=106,"Compact alert offers distinct room, playback and dismiss actions");
+    }
+
     internal static int Run(bool english = false)
     {
         var output = Path.Combine(Path.GetTempPath(),"Desktop48-ui-"+Environment.ProcessId);
@@ -114,12 +139,19 @@ internal static class UiChecks
             MemberDirectory.GetAsync().GetAwaiter().GetResult();
             Program.Configure().SetupWithoutStarting();
             LibraryChecks.AppearanceChecks(Check);
+            CheckAlerts(Check,output);
+            PlayerWindow.CheckTheme(output,Check);
             RoomsView.CheckStartupRows(Check, output);
             using var qr = new Bitmap(new MemoryStream(BiliAccount.RenderQr("https://www.bilibili.com/test")));
             Check(qr.PixelSize.Width > 90 && qr.PixelSize.Width == qr.PixelSize.Height,"QR generation and decoding on Native AOT");
             FrameChecks.Run(Check);
             var window = new MainWindow();
             window.ApplyStyling();
+            var preview=new FollowBubble(window,FollowBubble.Sample(),(_,_)=>{}) { Opacity=0 };
+            preview.Display(false);
+            Check(preview.IsVisible && !preview.IsActive && !preview.ShowInTaskbar &&
+                preview.Screens.ScreenFromWindow(preview)!=null,"Native alert window is placed on-screen without activation or a taskbar entry");
+            preview.Close();
             var originalPage = window.ActivePage;
             var originalFont = Appearance.Font.Name;
             var originalDark = Appearance.Dark;
@@ -418,7 +450,22 @@ internal static class UiChecks
             WaitUntil(()=>badge.HasPhoto);
             Check(badge.HasPhoto && badge.Background != null, "Signed-in badge uses a cached photo and normal button theme");
             var deck = Find<PageDeck>();
-            ResourcesView.CheckFiles(window, resourceButton, Check, Layout, name => { Save(name); if (name=="Resources") Wide(name); }, ready => WaitUntil(ready, 3500));
+            window.ShowPage("Live");
+            Layout();
+            ResourcesView.CheckFiles(window, resourceButton, Check, Layout, name =>
+            {
+                if (name=="Resources-scroll")
+                {
+                    var size=(width,height);
+                    (width,height)=(1322,929);
+                    Save(name);
+                    (width,height)=size;
+                    Layout();
+                    return;
+                }
+                Save(name);
+                if (name=="Resources") Wide(name);
+            }, ready => WaitUntil(ready, 3500));
             foreach (var name in new[] { "Rooms","Messages","Shows","People","Ranks","Settings","Live" })
             {
                 window.ShowPage(name);
@@ -431,9 +478,36 @@ internal static class UiChecks
                 Check(window.CurrentPage==name && window.ActivePage is { Bounds.Width:>900, Bounds.Height:>400 },name+" layout");
                 if (name=="Settings")
                 {
+                    var alertControls=window.ActivePage!.GetVisualDescendants().OfType<CheckBox>().ToArray();
+                    Check(alertControls.Single(x=>x.Name=="FollowAlerts").IsChecked==false &&
+                        alertControls.Single(x=>x.Name=="AlertSound").IsChecked==false &&
+                        alertControls.Single(x=>x.Name=="ArchiveComments").IsChecked==false,
+                        "Background alerts, sound and comment capture are independently opt-in");
+                    var soundToggle=alertControls.Single(x=>x.Name=="AlertSound");
+                    foreach (bool enabled in new[]{true,false})
+                    {
+                        soundToggle.IsChecked=enabled;
+                        soundToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        Check(AppState.Settings.AlertSound==enabled && !AppState.Settings.FollowAlerts,
+                            "Notification sound toggles independently of the alert service");
+                    }
+                    var stageSource=window.ActivePage!.GetVisualDescendants().OfType<ComboBox>().Single(x=>x.Name=="StageSource");
+                    Check(stageSource.SelectedIndex==0,"Stage broadcasts default to Pocket 48");
+                    stageSource.SelectedIndex=1;
+                    Check(AppState.Settings.PreferBiliStage,"Bilibili stage preference takes effect immediately");
+                    stageSource.SelectedIndex=0;
                     var preferences = window.ActivePage!.GetVisualDescendants().OfType<ScrollViewer>().Single(c=>c.Name=="PreferencesScroll");
+                    var jumps=window.ActivePage!.GetVisualDescendants().OfType<Button>()
+                        .Where(b=>b.Name?.StartsWith("SettingsJump")==true).OrderBy(b=>b.Name).ToArray();
+                    jumps[3].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Layout();
+                    Check(jumps.Length==5 && jumps[3].Classes.Contains("active") && preferences.Offset.Y>0 &&
+                        alertControls.Single(x=>x.Name=="AlertSound").TranslatePoint(default,preferences) is { Y:>0 } location &&
+                        location.Y<preferences.Bounds.Height,"Settings navigation jumps directly to the alerts section");
+                    Save("Settings-alerts");
                     preferences.ScrollToEnd();
                     Save("Settings-ffmpeg");
+                    Check(jumps[^1].Classes.Contains("active"),"Scrolling to the bottom highlights files in the settings rail");
                     var bundled = preferences.GetVisualDescendants().OfType<TextBlock>().Single(c=>c.Name=="BundledFfmpeg");
                     var point = bundled.TranslatePoint(default,preferences);
                     Check(bundled.Text?.Contains("FFprobe 9.1")==true && point is { Y:>=0 } pos &&

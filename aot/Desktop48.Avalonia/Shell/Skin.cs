@@ -38,6 +38,8 @@ internal static class Skin
     internal static SolidColorBrush Soft => Colors[6].Brush;
     internal static SolidColorBrush Hover => Colors[8].Brush;
     internal static SolidColorBrush SelectedInk => Colors[10].Brush;
+    internal static SolidColorBrush ControlFill => Colors[9].Brush;
+    internal static SolidColorBrush RiskFill => Colors[13].Brush;
     internal static SolidColorBrush Risk => Colors[12].Brush;
     internal static SolidColorBrush CardLine => Colors[15].Brush;
 
@@ -66,6 +68,8 @@ internal static class Skin
             app.Resources["HeaderStart"] = Color.Parse(night ? "#203339" : "#ECFBF4");
             app.Resources["HeaderMid"] = Color.Parse(night ? "#232B40" : "#F4F8FF");
             app.Resources["HeaderEnd"] = Color.Parse(night ? "#312C46" : "#F7F4FF");
+            app.Resources["PlayerBarStart"] = Color.Parse(night ? "#24243A" : "#F8F8FE");
+            app.Resources["PlayerBarEnd"] = Color.Parse(night ? "#151520" : "#FFFFFF");
             app.Resources["DetailFill"] = Color.Parse(night ? "#202130" : "#FFFFFF");
             app.RequestedThemeVariant = night ? ThemeVariant.Dark : ThemeVariant.Light;
         }

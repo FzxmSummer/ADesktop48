@@ -10,7 +10,7 @@ namespace Desktop48.Media;
 /// <summary>Replay text files contain one [hh:mm:ss]name TAB message per line.</summary>
 internal sealed class ReplayComments
 {
-    internal readonly record struct Entry(long Milliseconds, string Text);
+    internal readonly record struct Entry(long Milliseconds, string Text, int BodyStart);
     private readonly Entry[] _entries;
     private ReplayComments(Entry[] entries) => _entries = entries;
 
@@ -132,7 +132,7 @@ internal sealed class ReplayComments
         ReadOnlySpan<char> label = author.Length == 0 ? "观众" : author[..Math.Min(40, author.Length)];
         var message = content[..Math.Min(300, content.Length)];
         string value = $"{h:00}:{m:00}:{(int)s:00}   {label}　{message}";
-        entries.Add(new Entry(stamp, value.Replace('\t', ' ')));
+        entries.Add(new Entry(stamp, value.Replace('\t', ' '), value.Length-message.Length));
     }
 
     private static ReplayComments Finish(List<Entry> entries)
@@ -141,6 +141,11 @@ internal sealed class ReplayComments
             if (entries[i].Milliseconds < entries[i - 1].Milliseconds)
                 return new(entries.OrderBy(x => x.Milliseconds).ToArray()); // Stable on ties.
         return new(entries.ToArray());
+    }
+
+    internal IEnumerable<CommentArchive.Line> Messages()
+    {
+        foreach (var e in _entries) yield return new(e.Milliseconds,e.Text[e.BodyStart..]);
     }
 
     public int Count => _entries.Length;

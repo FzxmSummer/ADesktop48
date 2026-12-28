@@ -15,7 +15,7 @@
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.0.0-preview.32</Version>
+    <Version>1.0.0-preview.38</Version>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="QRCoder" Version="1.10.0" />

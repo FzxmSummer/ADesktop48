@@ -23,6 +23,9 @@ internal static class RoomLiveState
     private static Snapshot? Latest =>
         current is { } saved && Environment.TickCount64 - saved.At < Lifetime ? saved : null;
 
+    internal static Broadcast[]? Recent(int maxAge) =>
+        current is { } s && Environment.TickCount64 - s.At < maxAge ? s.Items : null;
+
     internal static HashSet<string>? Fresh() => Latest?.Members;
     internal static Broadcast? FindById(string liveId) => Latest?.Items.FirstOrDefault(b => b.Id == liveId);
     internal static Broadcast? FindByHost(string memberId) =>

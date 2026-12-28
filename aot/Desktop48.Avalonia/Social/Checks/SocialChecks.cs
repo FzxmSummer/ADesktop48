@@ -246,6 +246,13 @@ internal static class SocialChecks
             {"msgType":"IMAGE","bodys":"https://source.48.cn/room/image"}
             """),false) is { IsPhoto:true, HasBody:false },
             "A bad image envelope or empty primary URL falls back to a signed photo without printing its address");
+        check(ChatMessage.Parse(JsonElement.Parse("""{"msgType":"EXPRESSIMAGE","bodys":{"expressImgInfo":{"url":"/a.webp"}}}"""),false)
+                  is { IsSticker:true, IsPhoto:true } &&
+              ChatMessage.Parse(JsonElement.Parse("""{"msgType":1,"bodys":{"expressImgInfo":{"url":"/a.png"}}}"""),false)
+                  is { IsSticker:true, IsPhoto:true } &&
+              ChatMessage.Parse(JsonElement.Parse("""{"msgType":1,"bodys":{"url":"/a.png","w":120,"h":120}}"""),false)
+                  is { IsSticker:false, IsSmallPicture:true },
+              "Explicit sticker metadata is independent from image size and extension");
         var clip = ChatMessage.Parse(JsonElement.Parse("""
             {"msgType":3,"bodys":{"url":"https://kd48-nosdn.yunxinsvr.com/room/clip?sig=a%2Bb","ext":"mp4","w":1080,"h":1920,"dur":19380}}
             """),false);

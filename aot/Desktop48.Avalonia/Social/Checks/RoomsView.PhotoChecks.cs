@@ -93,6 +93,13 @@ public partial class RoomsView
         try
         {
             var photo = row with { Time = DateTimeOffset.Now.ToUnixTimeMilliseconds() - 45000, ImageWidth = 220, ImageHeight = 104 };
+            var sticker=photo with { IsSticker=true };
+            check(InAlbum(photo) && !InAlbum(sticker),"Room album excludes explicit stickers without hiding small photos");
+            albumMode=AlbumMode.Stickers;
+            check(InAlbum(sticker) && !InAlbum(photo),"Sticker view selects only sticker messages");
+            albumMode=AlbumMode.All;
+            check(InAlbum(sticker) && InAlbum(photo),"All images restores stickers and photos");
+            albumMode=AlbumMode.Photos;
             var video = photo with { Id = "clip1", Time = photo.Time + 14000, PlayLabel = Ui.L("播放视频"),
                 PlayUrl = "https://mp4.48.cn/fixture/video", VideoDuration = "0:19" };
             var noPoster = video with { Id = "clip2", Time = video.Time + 14000, Picture = "", ImageWidth = 200, ImageHeight = 112,

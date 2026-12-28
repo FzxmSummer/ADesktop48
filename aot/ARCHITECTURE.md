@@ -1,6 +1,6 @@
 # ADesktop48 · 源码结构
 
-`1.0.0-preview.32` 使用单个 [Avalonia 项目](Desktop48.Avalonia/Desktop48.Avalonia.csproj)，目标为 `net10.0-windows`、`win-x64`。下表路径相对于 `aot/Desktop48.Avalonia/`。大窗口按职责拆成多个 `partial class` 文件，文件夹用于组织代码，命名空间仍共享 `Desktop48`、`Desktop48.Media`、`Desktop48.Social` 或 `Desktop48.Members`。
+`1.0.0-preview.38` 使用单个 [Avalonia 项目](Desktop48.Avalonia/Desktop48.Avalonia.csproj)，目标为 `net10.0-windows`、`win-x64`。下表路径相对于 `aot/Desktop48.Avalonia/`。大窗口按职责拆成多个 `partial class` 文件，文件夹用于组织代码，命名空间仍共享 `Desktop48`、`Desktop48.Media`、`Desktop48.Social` 或 `Desktop48.Members`。
 
 ## 入口和目录
 
@@ -31,6 +31,10 @@
 3. `PlayerTimeline.cs` 呈现悬停、拖动和等待状态。`PlayerSeek.cs` 管理跳转请求，`ReplayJump.cs` 跟踪最后一次目标、暂停意图和超时。播放器等目标附近的时间及输出继续推进后确认跳转。暂停定位在恢复时再次核对。
 4. `PlayerProgress.cs` 定时采样，`PlaybackHealth.cs` 结合实际输出、时钟和读取进度识别停滞。`PlayerRecovery.cs` 分开处理直播重连与回放恢复。回放跳转失败时保留选中的目标，正常播放途中中断时保留上次确认的时间。
 5. `PlayerRestart.cs` 并行刷新地址、释放旧解码器。`PlayerRelease.cs` 将阻塞式停止操作放到工作线程，并跟踪尚未结束的释放任务。`PlayerAudio.cs` 为每个播放器单独接收音轨、设备和播放状态事件，原生回调只标记变化，由界面线程应用音量与静音意图。
+
+## 直播实时数据
+
+[LiveChatPanel.Stats.cs](Desktop48.Avalonia/Media/Interaction/LiveChatPanel.Stats.cs) 复用当前互动连接。每 15 秒取一次聊天室在线成员数，同时从 LIVEUPDATE 接收本场礼物累计值和贡献榜。接收线程只保留最新快照，界面线程更新可见的榜单行。断线、下播或切换账号时清空数据并取消定时器，不写入历史统计文件。
 
 ## 弹幕绘制
 

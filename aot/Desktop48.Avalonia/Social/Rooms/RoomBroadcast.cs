@@ -106,7 +106,7 @@ public partial class RoomsView
             var renew = LivePlayback.RefreshAddress(item, session);
             VoicePlayback.Stop();
             if (item.IsLive) LivePlayback.Play(item, url, renew);
-            else MediaHub.Play(item.FullTitle, url, Images.Normalize(item.Cover), comments: comments, renew: renew);
+            else MediaHub.Play(item.FullTitle, url, Images.Normalize(item.Cover), comments: comments, renew: renew, photoMember:item.Host);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

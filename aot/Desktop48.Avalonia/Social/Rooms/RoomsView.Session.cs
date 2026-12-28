@@ -61,6 +61,7 @@ public partial class RoomsView : UserControl
         if (!direct)
         {
             ConfigureChannels();
+            ConfigureAlbum();
             ConfigureMicVolume();
             PhotoPanel.PropertyChanged += (_,e) =>
             {

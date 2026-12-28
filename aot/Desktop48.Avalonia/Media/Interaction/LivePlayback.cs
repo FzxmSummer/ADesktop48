@@ -193,9 +193,9 @@ internal sealed class LiveAccount
             owner != memberId || data.Str("playStreamPath").Length == 0)
             throw new InvalidOperationException(Ui.L("本场直播已结束或主播信息已变化，请重新打开。"));
         return new LiveDetail(liveId, owner, meta.Host, InteractionRoom(data),
-            data.Str("crm"), data.Num("liveType") == 5 ? 7 : 0, data.Str("playStreamPath"), data.Str("onlineUserNum"));
+            data.Str("crm"), data.Num("liveType") == 5 ? 7 : 0, data.Str("playStreamPath"));
     }
 }
 
 internal sealed record LiveDetail(string Id, string MemberId, string Name, string RoomId, string Crm,
-    int Code, string Stream, string Online);
+    int Code, string Stream);

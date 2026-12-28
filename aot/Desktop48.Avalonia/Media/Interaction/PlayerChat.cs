@@ -15,6 +15,14 @@ namespace Desktop48.Media;
 internal partial class PlayerWindow
 {
     private Broadcast? _broadcast;
+    private string _liveSummary="";
+    private void UpdateHeaderStats()
+    {
+        Popularity.Text=ChatHost.IsVisible ? "" : _liveSummary;
+        Audience.IsVisible=!CompactMeta.IsVisible && Popularity.Text.Length!=0;
+        ToolTip.SetTip(Popularity,Popularity.Text.Length==0 ? null : (Appearance.English
+            ? "Chat connections and cumulative gifts for this stream" : "直播聊天室在线人数与本场累计礼物流水"));
+    }
     private readonly BulletFeed _feed = new();
     private readonly DispatcherTimer _frames = new();
     private bool _autoRows;
@@ -43,11 +51,12 @@ internal partial class PlayerWindow
         if (_closed || _broadcast is not { } item) return;
         bool open = ChatHost.IsVisible;
         DisposeChat();
-        Popularity.Text = Appearance.English ? item.Caption.Replace(" 人气", " views") : item.Caption;
-        Audience.IsVisible = !CompactMeta.IsVisible && !string.IsNullOrEmpty(item.Caption);
+        _liveSummary=item.IsLive && item.Personal ? "" : Appearance.English ? item.Caption.Replace(" 人气", " popularity") : item.Caption;
+        UpdateHeaderStats();
         CommentIcon();
         if (!ChatToggle.IsVisible || Account.Token.Length == 0 && !StartupProbe.Active) return;
         var chat = new LiveChatPanel(this, item);
+        if (_mini!=null) chat.SetCompact(true);
         chat.LineArrived += message =>
         {
             if (!message.IsGift) OnLine(message.Sender ?? "",message.Body!,false);
@@ -57,7 +66,7 @@ internal partial class PlayerWindow
                 QueueDraw();
             }
         };
-        chat.AudienceChanged += text => { Popularity.Text = text; Audience.IsVisible = !CompactMeta.IsVisible && text.Length != 0; };
+        chat.AudienceChanged += text => { _liveSummary=text; UpdateHeaderStats(); };
         chat.StatusChanged += text => Caption.Describe(ChatToggle, Ui.L("互动侧栏 · ") + text);
         ChatHost.Child = chat;
         SetChatOpen(open);
@@ -79,6 +88,7 @@ internal partial class PlayerWindow
     {
         AdjustSidebar(open);
         ChatHost.IsVisible = open;
+        UpdateHeaderStats();
         if (!_closed) RevealControls();
         if (open && _feed.Animate && !StartupProbe.Active)
         {
@@ -212,7 +222,7 @@ internal partial class PlayerWindow
             var column = new StackPanel { Spacing = 10, Width = 210 };
             void Slider(string title, double min, double max, double initial, string suffix, Action<double> change)
             {
-                var label = new TextBlock { Foreground = Brushes.White, Text = $"{title}   {initial:0}{suffix}" };
+                var label = new TextBlock { Foreground = Skin.Ink, Text = $"{title}   {initial:0}{suffix}" };
                 var slider = new Slider { Minimum = min, Maximum = max, Value = initial, IsSnapToTickEnabled = true, TickFrequency = 1 };
                 Avalonia.Automation.AutomationProperties.SetName(slider, title);
                 slider.ValueChanged += (_, args) =>
@@ -227,7 +237,7 @@ internal partial class PlayerWindow
             }
             Slider(Ui.L("弹幕字号"), 12, 21, _feed.Font, " px", n => { _feed.Font = n; PlayerSettings.Current = PlayerSettings.Current with { FontSize = (int)n }; AlignOverlay(); });
             var auto=new CheckBox { Content=Appearance.English ? "Auto rows by orientation" : "按横竖屏自动调整行数",
-                Foreground=Brushes.White, IsChecked=_autoRows };
+                Foreground=Skin.Ink, IsChecked=_autoRows };
             column.Children.Add(auto);
             string rowsTitle=_feed.Top ? Appearance.English ? "Scrolling lanes" : "飘屏行数" : Ui.L("显示条数");
             Slider(rowsTitle, 1, 5, _feed.Rows, _feed.Top ? "" : Ui.L(" 条"), n =>
@@ -251,7 +261,7 @@ internal partial class PlayerWindow
             Slider(Ui.L("不透明度"), 35, 100, _feed.Opacity*100, "%", n => { _feed.Opacity = n/100; PlayerSettings.Current = PlayerSettings.Current with { OpacityPercent = (int)n }; });
             if (_broadcast != null)
             {
-                var gifts = new CheckBox { Content=Ui.L("显示礼物特效"), Foreground=Brushes.White, IsChecked=_feed.Gifts };
+                var gifts = new CheckBox { Content=Ui.L("显示礼物特效"), Foreground=Skin.Ink, IsChecked=_feed.Gifts };
                 gifts.IsCheckedChanged += (_,_) =>
                 {
                     _feed.Gifts = gifts.IsChecked == true;

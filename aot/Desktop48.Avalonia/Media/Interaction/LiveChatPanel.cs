@@ -18,7 +18,7 @@ namespace Desktop48.Media;
 
 /// <summary>One session supplies both the player overlay and the collapsible conversation.
 /// Hiding the panel defers row creation without interrupting delivery to the player.</summary>
-internal sealed class LiveChatPanel : UserControl, IDisposable
+internal sealed partial class LiveChatPanel : UserControl, IDisposable
 {
     internal event Action<Message>? LineArrived;
     internal event Action<string>? AudienceChanged;
@@ -27,19 +27,20 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
     private const int HistoryLimit = 60;
     private static readonly HttpClient Routes = Pocket.NewClient(10, 1);
     private static readonly IBrush Violet = Brush.Parse("#916BFF");
-    private static readonly IBrush NameColor = Brush.Parse("#C7B4FF");
-    private static readonly IBrush GiftColor = Brush.Parse("#FFB9CD");
-    private static readonly IBrush GiftSurface = Brush.Parse("#382635");
-    private static readonly IBrush TextColor = Brush.Parse("#F0EFF9");
-    private static readonly IBrush Secondary = Brush.Parse("#AEAEC5");
-    private static readonly IBrush Divider = Brush.Parse("#30303F");
+    private static readonly IBrush NameColor = Skin.SelectedInk;
+    private static readonly IBrush GiftColor = Skin.Risk;
+    private static readonly IBrush GiftSurface = Skin.RiskFill;
+    private static readonly IBrush TextColor = Skin.Ink;
+    private static readonly IBrush Secondary = Skin.Muted;
+    private static readonly IBrush Divider = Skin.Line;
     private static readonly IBrush Connected = Brush.Parse("#53D7AE");
     private static readonly IBrush Stopped = Brush.Parse("#F4AA80");
     private readonly Window _owner;
     private readonly Broadcast _live;
+    private readonly Border _header,_footer;
+    private readonly StackPanel _composer;
     private readonly LiveAccount _account = new();
     private readonly TextBlock _status = Label(Ui.L("正在连接…"), 12, Secondary);
-    private readonly TextBlock _audience = Label("", 12, Secondary);
     private readonly Border _indicator = new()
     {
         Width = 7, Height = 7, CornerRadius = new CornerRadius(4), Background = Violet, VerticalAlignment = VerticalAlignment.Center
@@ -50,9 +51,9 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
     private readonly TextBox _input = new()
     {
         PlaceholderText = Ui.L("发条弹幕…"), MaxLength = 100, MinHeight = 38, FontSize = 13,
-        Background = Brush.Parse("#272735"), Foreground = TextColor, PlaceholderForeground = Secondary,
-        BorderBrush = Brush.Parse("#414054"), CornerRadius = new CornerRadius(10), CaretBrush = NameColor,
-        SelectionBrush = Brush.Parse("#6B529F"), Padding = new Thickness(10, 6), VerticalContentAlignment = VerticalAlignment.Center
+        Background = Skin.ControlFill, Foreground = TextColor, PlaceholderForeground = Secondary,
+        BorderBrush = Skin.CardLine, CornerRadius = new CornerRadius(10), CaretBrush = NameColor,
+        SelectionBrush = Brush.Parse("#707655DF"), Padding = new Thickness(10, 6), VerticalContentAlignment = VerticalAlignment.Center
     };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly ScrollViewer _scroll;
@@ -67,7 +68,8 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
     private bool _paused;
     private int _unrendered;
     private Control? _host;
-    private string? _population;
+    private long? _giftTotal;
+    private Contributor[]? _pendingLeaders;
     private volatile string? _stopReason;
     private bool CanSend => !_disposed && !_blocked && _stopReason == null && _session is { Completion.IsCompleted: false };
     private long _lastMessage;
@@ -79,13 +81,14 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
     {
         _owner = owner;
         _live = live;
-        Background = Brush.Parse("#191924");
+        Background = Skin.Surface;
         Foreground = TextColor;
         _retry = ChatButton(Glyph.ArrowClockwise, Ui.L("重连"), Connect, NameColor, Brushes.Transparent);
         _retry.Height = 25;
         _retry.Padding = new Thickness(4, 0);
         _retry.IsVisible = false;
         _send = ChatButton(Glyph.Send, Ui.L("发送弹幕  Enter"), Send, Brushes.White, Violet, iconOnly: true);
+        _send.Classes.Add("liveSend");
         _send.Height = 38;
         _send.IsEnabled = false;
         _scroll = new ScrollViewer
@@ -99,42 +102,34 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
         _latest.VerticalAlignment = VerticalAlignment.Bottom;
         _latest.Margin = new Thickness(0, 0, 0, 5);
         _latest.CornerRadius = new CornerRadius(17);
-        _empty = Column(Symbol(Glyph.ChatMultiple, 30, Brush.Parse("#68617F")), Label(Ui.L("还没有弹幕"), 13, Secondary));
+        _empty = Column(Symbol(Glyph.ChatMultiple, 30, Skin.Muted), Label(Ui.L("还没有弹幕"), 13, Secondary));
         _empty.HorizontalAlignment = HorizontalAlignment.Center;
         _empty.Spacing = 9;
         _empty.IsHitTestVisible = false;
 
-        _audience.MaxWidth = 128;
-        if (Appearance.English)
+        var title=BuildLiveHeader();
+        _header=new Border
         {
-            _status.TextWrapping = TextWrapping.Wrap;
-            _status.MaxLines = 2;
-        }
-        var title = Row("Auto,*,Auto", Symbol(Glyph.Chat, 20, NameColor, true),
-            Label(Ui.L("直播互动"), 16, TextColor, true), _audience);
-        var state = Row("Auto,*,Auto", _indicator, _status, _retry);
-        state.MinHeight = 25;
-        var header = new Border
-        {
-            BorderBrush = Divider, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(14, 14, 14, 8),
-            Child = Column(title, state)
+            BorderBrush=Divider, BorderThickness=new Thickness(0,0,0,1), Padding=new Thickness(14,10,14,8),
+            Child=title
         };
-        var body = new Grid { Margin = new Thickness(12, 9, 7, 9), Children = { _scroll, _empty, _latest } };
+        _chatBody=new Grid { Margin=new Thickness(12,9,7,9),Children={ _scroll,_empty,_latest } };
+        var body=new Grid { Children={ _chatBody,_rankScroll } };
         var gifts = ChatButton(Glyph.Gift, Ui.L("送礼"), () =>
         {
             if (!StartupProbe.Active) LivePlayback.Gifts(_owner, _live);
         }, GiftColor, GiftSurface);
         var question = ChatButton(Glyph.ChatBubblesQuestion, Ui.L("翻牌"),
             () => { if (!StartupProbe.Active) LivePlayback.Question(_owner, _live.HostId, _live.Host); },
-            NameColor, Brush.Parse("#302842"));
-        var composer = Column(Row("*,*", gifts, question), Row("*,42", _input, _send));
+            NameColor, Skin.Soft);
+        var composer = _composer = Column(Row("*,*", gifts, question), Row("*,42", _input, _send));
         composer.Spacing = 10;
-        var footer = new Border
+        var footer = _footer = new Border
         {
             BorderBrush = Divider, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(14, 12, 14, 14),
             Child = composer
         };
-        var layout = Rows("Auto,*,Auto", header, body, footer);
+        var layout = Rows("Auto,*,Auto", _header, body, footer);
         layout.RowSpacing = 0;
         Content = layout;
         _remaining.Margin = new Thickness(0, 0, 2, 0);
@@ -185,7 +180,22 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
             _queued.Enqueue(new("蓝莓汽水", "送出 鲜花 × 2", true));
             _queued.Enqueue(new("路过夏天", "期待下次的舞台[爱心][龇牙]"));
         }
-        Flush(Ui.L("互动预览"), AudienceLabel(1264, Appearance.English));
+        Flush(Ui.L("互动预览"));
+        _indicator.Background=Connected;
+        ShowMetrics(true);
+        _people=109;
+        ApplyLiveUpdate(8751,[new("晚风来信","",3320),new("七月的风","",2150),new("蓝莓汽水","",1024)]);
+    }
+
+    internal void SetCompact(bool compact)
+    {
+        _tabs.Height=compact ? 28 : 32;
+        _header.Padding=compact ? new Thickness(10,5) : new Thickness(14,10,14,8);
+        _footer.Padding=compact ? new Thickness(9,7,9,9) : new Thickness(14,12,14,14);
+        _composer.Spacing=compact ? 5 : 10;
+        _conversation.Spacing=compact ? 4 : 7;
+        _input.MinHeight=compact ? 32 : 38;
+        if (!_paused) Dispatcher.UIThread.Post(()=>{ if (!_disposed && !_paused) _scroll.ScrollToEnd(); },DispatcherPriority.Loaded);
     }
 
     private static Button ChatButton(Glyph icon, string title, Action click, IBrush foreground, IBrush background, bool iconOnly = false)
@@ -212,6 +222,7 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
     private void HostChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
         if (args.Property != IsVisibleProperty) return;
+        if (_host?.IsVisible==true && _rankScroll.IsVisible) RenderRank();
         if (_host?.IsVisible == true) Dispatcher.UIThread.Post(RenderMessages, DispatcherPriority.Loaded);
         else _emoji.Flyout?.Hide();
     }
@@ -232,7 +243,6 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
             lock (_queued)
             {
                 _queued.Clear();
-                _population = null;
             }
             _history.Clear();
             _unrendered = 0;
@@ -240,7 +250,7 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
             _input.Text = "";
             _latest.IsVisible = _empty.IsVisible = false;
             _retry.IsVisible = false;
-            Flush(Ui.L("登录已变更，请重新打开直播。"), "");
+            Flush(Ui.L("登录已变更，请重新打开直播。"));
         }
     });
 
@@ -248,6 +258,8 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
     {
         var last = _attempt;
         _attempt = null;
+        ResetMetrics();
+        lock (_queued) { _giftTotal=null; _pendingLeaders=null; }
         last?.Cancel();
         last?.Dispose();
         _session?.Dispose();
@@ -265,7 +277,7 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
         _scroll.ScrollChanged -= ScrollChanged;
         DetachHost();
         Stop();
-        Flush(Ui.L("互动连接已关闭。"), "");
+        Flush(Ui.L("互动连接已关闭。"));
         _history.Clear();
         _conversation.Children.Clear();
         LineArrived = null;
@@ -273,8 +285,24 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
         StatusChanged = null;
     }
 
-    private void Info(string text) => Flush(text);
-    private void Tick(object? sender, EventArgs args) => Flush();
+    private long _statusUntil;
+    private void Info(string text)
+    {
+        Flush(text);
+        if (!CanSend) return;
+        ShowMetrics(false);
+        _statusUntil=Environment.TickCount64+4000;
+    }
+    private void Tick(object? sender, EventArgs args)
+    {
+        Flush();
+        if (_statusUntil!=0 && Environment.TickCount64>=_statusUntil && CanSend && !_sending)
+        {
+            _statusUntil=0;
+            ShowMetrics(true);
+            ToolTip.SetTip(_indicator,Ui.L("已连接 · ")+_account.Name);
+        }
+    }
 
     private void Connect() => Connect(automatic: false);
 
@@ -292,8 +320,6 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
             var detail = await _account.Detail(_live.Id, _live.HostId, ct);
             _room = detail.RoomId;
             if (!LiveAccount.ValidId(_room)) throw new InvalidDataException(Ui.L("该直播间暂未提供互动频道。"));
-            if (long.TryParse(detail.Online, out var viewers) && viewers >= 0)
-                Flush(audience: AudienceLabel(viewers, Appearance.English));
             var credentials = await NimSession.CredentialsAsync(ct);
             _accid = credentials.Account;
             var route = $"https://lbs.netease.im/lbs/chat.jsp?k={Uri.EscapeDataString(NimSession.AppKey)}&id={Uri.EscapeDataString(_accid)}&rid={_room}&v={NimSession.SdkVersion}&tp=1&dt=0&nt=2";
@@ -312,7 +338,9 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
             ct.ThrowIfCancellationRequested();
             _account.EnsureCurrent();
             _session = session;
-            Info(Ui.L("已连接 · ") + _account.Name);
+            ShowMetrics(true);
+            _=ReadPeople(session,ct);
+            Flush(Ui.L("已连接 · ") + _account.Name);
             ct.ThrowIfCancellationRequested();
             _timer.Start();
             UpdateSend();
@@ -321,7 +349,8 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
             _session = null;
             _send.IsEnabled = false;
             _timer.Stop();
-            Flush(audience: "");
+            Flush();
+            ResetMetrics();
             if (attempt != _attempt || _blocked || _stopReason != null) return;
             _retry.IsVisible = true;
             if (automatic) { Info(Ui.L("连接已断开，请手动重连。")); return; }
@@ -337,7 +366,7 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
             {
                 _retry.IsVisible = true;
                 Flush(e is InvalidOperationException or InvalidDataException or NimException or PocketException
-                    ? e.Message : Ui.L("互动连接不可用，请稍后重试。"), "");
+                    ? e.Message : Ui.L("互动连接不可用，请稍后重试。"));
             }
         }
         finally
@@ -377,10 +406,7 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
     }
 
     internal readonly record struct Message(string? Sender = null, string? Body = null, bool IsGift = false,
-        string? Online = null, string? Stop = null, string? SenderId = null, GiftNotice? Gift = null, string? GiftIcon = null, long UnitPrice = 0);
-
-    private static string AudienceLabel(long count, bool english) =>
-        english ? $"{count:N0} online" : $"{count:N0} 在线";
+        string? Stop = null, string? SenderId = null, GiftNotice? Gift = null, string? GiftIcon = null, long UnitPrice = 0, long? GiftTotal=null, Contributor[]? Leaders=null);
 
     internal static Message Parse(Dictionary<int, byte[]> fields, string liveId, string accountId, string hostId,
         bool english = false)
@@ -419,7 +445,8 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
         if (kind == "LIVEUPDATE")
         {
             var metrics = Details("liveUpdateInfo", "liveUpdate");
-            return long.TryParse(metrics.Str("online"), out var n) && n >= 0 ? new(Online: AudienceLabel(n, english)) : default;
+            if (OtherLive(metrics)) return default;
+            return new(GiftTotal:CountOf(metrics.Str("allMoney")),Leaders:ParseLeaders(metrics.At("topList")));
         }
         if (kind == "CLOSELIVE") return new(Stop: Ui.L("本场直播已结束。"));
         if (kind == "DISABLE_SPEAK")
@@ -546,10 +573,12 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
             {
                 if (ct.IsCancellationRequested) return;
                 if (!_deliveries.Accept(id, parsed, _account.Id, Environment.TickCount64)) return;
-                if (parsed.Online != null) _population = parsed.Online;
+                if (parsed.GiftTotal!=null) _giftTotal=parsed.GiftTotal;
+                if (parsed.Leaders!=null) _pendingLeaders=parsed.Leaders;
                 if (parsed.Stop != null) _stopReason = parsed.Stop;
                 if (parsed.Body != null)
                 {
+                    if (!parsed.IsGift) CommentCapture.Receive(_live.RecordingKey,parsed.Body);
                     _queued.Enqueue(parsed);
                     while (_queued.Count > 64) _queued.Dequeue();
                 }
@@ -565,36 +594,36 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
     }
 
     // Called on the UI thread only. Never invoke player code while holding the receive lock.
-    private void Flush(string? status = null, string? audience = null)
+    private void Flush(string? status = null)
     {
         string? stop;
+        long? amount;
+        Contributor[]? leaders;
         Message[] batch;
         lock (_queued)
         {
             stop = _stopReason;
-            audience ??= _population;
-            _population = null;
+            amount=_giftTotal;
+            leaders=_pendingLeaders;
+            _giftTotal=null;
+            _pendingLeaders=null;
             batch = _disposed || _queued.Count == 0 ? [] : _queued.ToArray();
             _queued.Clear();
         }
+        if (!_disposed && stop==null) ApplyLiveUpdate(amount,leaders);
         if (stop != null && !_blocked && !_disposed)
         {
             _blocked = true;
             _retry.IsVisible = false;
             Stop();
             status = stop;
-            audience = "";
-        }
-        if (audience != null && audience != _audience.Text)
-        {
-            _audience.Text = audience;
-            AudienceChanged?.Invoke(audience);
         }
         if (status != null)
         {
             _indicator.Background = CanSend ? Connected : _blocked || _disposed || _retry.IsVisible ? Stopped : Violet;
             _status.Text = status;
             ToolTip.SetTip(_status, status);
+            ToolTip.SetTip(_indicator, status);
             StatusChanged?.Invoke(status);
         }
         foreach (var line in batch)
@@ -651,7 +680,7 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
 
     private void RenderMessages()
     {
-        if (_disposed || _unrendered == 0 || !IsEffectivelyVisible || _host == null) return;
+        if (_disposed || _rankScroll.IsVisible || _unrendered == 0 || !IsEffectivelyVisible || _host == null) return;
         if (_paused)
         {
             _latest.Content = Appearance.English ? $"↓  {_unrendered} new" : $"↓  {_unrendered} 条新消息";
@@ -784,6 +813,7 @@ internal sealed class LiveChatPanel : UserControl, IDisposable
                     _queued.Enqueue(new Message(_account.Name, text, SenderId: _account.Id));
             }
             if ((_input.Text ?? "").Trim() == text) _input.Text = "";
+            SelectRank(false);
             Info(Ui.L("弹幕已发送"));
         }
         catch (Exception e) when (e is not OutOfMemoryException)

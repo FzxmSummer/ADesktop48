@@ -180,6 +180,15 @@ public partial class RoomsView
             "Live rings coexist with unread markers and the reduced-motion fixture uses no animation loop");
         if (visible.FirstOrDefault()?.DataContext is not RoomEntry row) return;
         var before = visible[0].Bounds;
+        bool resumed=true;
+        for (int i=0;i<4;i++)
+        {
+            visible[0].ApplyMotion(true);
+            resumed &= visible[0].Running && visible[0].Bounds==before;
+            visible[0].ApplyMotion(false);
+            resumed &= !visible[0].Running;
+        }
+        check(resumed,"Live ring restarts after four stop/resume cycles without changing portrait bounds");
         row.SetLive(false);
         layout();
         check(!visible[0].IsVisible && !visible[0].Running && displayed.Contains(row),

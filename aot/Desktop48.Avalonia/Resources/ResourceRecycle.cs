@@ -8,7 +8,7 @@ internal sealed record RecycleTarget(SavedMedia File, uint Volume, ulong FileId,
 
 // A path alone is not an identity. Take the first snapshot before enabling Confirm,
 // then re-open the chain from the root, holding each directory through the Shell call.
-internal sealed class ResourceRecycle : IDisposable
+internal sealed partial class ResourceRecycle : IDisposable
 {
     private const FileAttributes Unsafe = FileAttributes.System | FileAttributes.Hidden | FileAttributes.ReparsePoint |
         FileAttributes.Offline | FileAttributes.Device;
@@ -30,10 +30,10 @@ internal sealed class ResourceRecycle : IDisposable
     internal static RecycleTarget? Inspect(SavedMedia file)
     {
         using var operation = new ResourceRecycle();
-        return operation.Pin(file);
+        return operation.Pin(file,inspectOnly:true);
     }
 
-    private RecycleTarget? Pin(SavedMedia file)
+    private RecycleTarget? Pin(SavedMedia file,bool inspectOnly=false,bool rename=false)
     {
         try
         {
@@ -51,7 +51,12 @@ internal sealed class ResourceRecycle : IDisposable
             {
                 if (part.Length == 0 || part[^1] is '.' or ' ' || part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
                     part.Equals("$Recycle.Bin", StringComparison.OrdinalIgnoreCase)) return null;
-                var directory = CreateFileW(parent, ListDirectory, FileShare.Read, 0, OpenExisting,
+                // The destination directory must accept FILE_ADD_FILE for an in-place rename.
+                // Continue denying directory replacement while operating on the pinned file.
+                var share = rename && (parent==Path.GetDirectoryName(path) ||
+                    parent.Equals(Path.TrimEndingDirectorySeparator(AppState.DataFolder),StringComparison.OrdinalIgnoreCase))
+                    ? FileShare.ReadWrite : FileShare.Read;
+                var directory = CreateFileW(parent, ListDirectory, share, 0, OpenExisting,
                     OpenReparsePoint | BackupSemantics, 0);
                 directories.Add(directory);
                 if (directory.IsInvalid || !GetFileInformationByHandle(directory, out var info) ||
@@ -60,7 +65,12 @@ internal sealed class ResourceRecycle : IDisposable
                 parent = Path.Combine(parent, part);
             }
             // Deny renames and writes until PreDeleteItem validates the actual Shell item.
-            guard = Open(path, FileShare.Read);
+            // Preview needs metadata only. The actual operation revalidates the identity
+            // with an exclusive rename guard, even if the file changed during the dialog.
+            guard = inspectOnly
+                ? CreateFileW(path,0x80,FileShare.ReadWrite | FileShare.Delete,0,OpenExisting,OpenReparsePoint,0)
+                : rename ? CreateFileW(path, Read | 0x10000 /* DELETE */, FileShare.Read, 0, OpenExisting, OpenReparsePoint, 0)
+                : Open(path, FileShare.Read);
             return Identify(guard, file);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
@@ -95,22 +105,52 @@ internal sealed class ResourceRecycle : IDisposable
         return true;
     }
 
-    internal static Task<RecycleResult> RunAsync(RecycleTarget target, Func<string, bool>? simulate = null)
+    internal static async Task<RecycleResult> RunAsync(RecycleTarget target, Func<string, bool>? simulate = null)
     {
-        // Never let a probe reach the real Shell or inject a callback in normal use.
-        if (StartupProbe.Active != (simulate != null)) return Task.FromResult(RecycleResult.Unavailable);
-        var task = new TaskCompletionSource<RecycleResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var batch = await RunBatchAsync([target], default, null, simulate).ConfigureAwait(false);
+        return batch.Last == RecycleResult.Recycled && !batch.IndexUpdated ? RecycleResult.IndexError : batch.Last;
+    }
+
+    internal sealed record BatchResult(HashSet<string> Moved, int Processed, bool IndexUpdated, RecycleResult Last);
+
+    // Serial Shell calls on one STA. Hold directory guards only for the current file,
+    // then update the index once, including when cancellation interrupts the batch.
+    internal static Task<BatchResult> RunBatchAsync(IReadOnlyList<RecycleTarget> targets, CancellationToken stop,
+        IProgress<int>? progress, Func<string, bool>? simulate)
+    {
+        var moved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (StartupProbe.Active != (simulate != null))
+            return Task.FromResult(new BatchResult(moved,0,true,RecycleResult.Unavailable));
+        var task = new TaskCompletionSource<BatchResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var worker = new Thread(() =>
         {
-            try { task.TrySetResult(Run(target, simulate)); }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { task.TrySetResult(RecycleResult.Failed); }
+            int processed = 0;
+            long next = 0;
+            var last = RecycleResult.Unavailable;
+            foreach (var target in targets)
+            {
+                if (stop.IsCancellationRequested) break;
+                try { last = Move(target, simulate); }
+                catch (Exception ex) when (ex is not OutOfMemoryException) { last = RecycleResult.Failed; }
+                if (last == RecycleResult.Recycled) moved.Add(target.File.FileName);
+                processed++;
+                if (progress != null && Environment.TickCount64 >= next)
+                {
+                    progress.Report(processed);
+                    next = Environment.TickCount64 + 100;
+                }
+            }
+            bool updated;
+            try { updated = DownloadIndex.ForgetMany(moved); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { updated = false; }
+            task.TrySetResult(new(moved,processed,updated,last));
         }) { IsBackground = true, Name = "Desktop48 recycle" };
         worker.SetApartmentState(ApartmentState.STA);
         worker.Start();
         return task.Task;
     }
 
-    private static RecycleResult Run(RecycleTarget target, Func<string, bool>? simulate)
+    private static RecycleResult Move(RecycleTarget target, Func<string, bool>? simulate)
     {
         string path = target.File.FileName;
         using (var operation = new ResourceRecycle())
@@ -122,9 +162,7 @@ internal sealed class ResourceRecycle : IDisposable
             if (!moved || operation.original == null || Identify(operation.original, target.File) == target)
                 return RecycleResult.Failed;
         }
-        // An individually saved photo can share a directory with downloads.jsonl.
-        // Drop all directory guards before atomically replacing our own index.
-        return DownloadIndex.Forget(path) ? RecycleResult.Recycled : RecycleResult.IndexError;
+        return RecycleResult.Recycled;
     }
 
     public void Dispose()

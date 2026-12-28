@@ -120,6 +120,9 @@ internal partial class PlayerWindow
         _ratio = ratio;
         _ready = true;
         _audio = audio;
+        Mini.IsEnabled=true;
+        Snapshot.IsEnabled=!audio && !_savingFrame;
+        Snapshot.IsVisible=!audio;
         if (_landingHidden) return;
         FitQuality(Stage.Bounds.Width);
         _orbit.Stop();

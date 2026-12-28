@@ -52,6 +52,25 @@ internal static partial class FfmpegTools
                     throw new InvalidDataException();
                 log.WriteLine($"PASS {version}");
             }
+            var sample=Path.Combine(folder,"metadata sample.mp4");
+            using (var converter=OpenConverterAsync(timeout.Token).GetAwaiter().GetResult())
+            {
+                var start=new ProcessStartInfo(converter.Name)
+                {
+                    WorkingDirectory=folder,UseShellExecute=false,CreateNoWindow=true,
+                    ArgumentList={ "-nostdin","-loglevel","quiet","-f","lavfi","-i","color=s=320x180:r=25:d=2",
+                        "-f","lavfi","-i","anullsrc=r=48000:cl=stereo:d=2","-c:v","mpeg4","-c:a","aac",sample }
+                };
+                using var fixture=Process.Start(start) ?? throw new InvalidOperationException();
+                if (!fixture.WaitForExit(8000)) { fixture.Kill(); throw new TimeoutException(); }
+                var info=new FileInfo(sample);
+                var media=new SavedMedia(sample,FileKind.Video,"",info.Length,info.LastWriteTime);
+                var facts=ResourceMetadata.ReadAsync(media,timeout.Token).GetAwaiter().GetResult();
+                if (facts?.Dimensions!="320 × 180" || facts.Duration!="00:00:02" || facts.Video?.Contains("25 fps")!=true ||
+                    facts.Audio?.Contains("48 kHz")!=true || facts.Bitrate==null)
+                    throw new InvalidDataException("Technical metadata: "+facts);
+                log.WriteLine("PASS Local video details "+facts);
+            }
             Task.Run(()=>Social.VoiceChecks.CheckFilesAsync(convert:true)).GetAwaiter().GetResult();
             log.WriteLine("PASS Bundled FFmpeg converted local Opus silence to 48 kHz PCM, reused it and removed the temporary files");
             return 0;

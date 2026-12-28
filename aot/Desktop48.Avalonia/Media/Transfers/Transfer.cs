@@ -109,6 +109,16 @@ internal sealed class Transfer(StreamSource source, string folder) : INotifyProp
     // Only an isolated diagnostic may simulate a move. The production path always
     // uses the same identity checks and Recycle Bin operation as Resources.
     internal RecycleTarget? SavedTarget => _current.Saved;
+
+    internal void FollowRename(RecycleTarget before, RecycleTarget after)
+    {
+        if (!Finished || _current.Saved is not { } saved || saved.Volume!=before.Volume ||
+            saved.FileId!=before.FileId || saved.Created!=before.Created ||
+            !string.Equals(Result,before.File.FileName,StringComparison.OrdinalIgnoreCase)) return;
+        _current=_current with { FileName=after.File.FileName, Saved=after };
+        Refresh();
+    }
+
     internal Func<string, bool>? RecycleSimulation { private get; set; }
 
     private async Task RecycleAsync(RecycleTarget? target)
@@ -223,6 +233,7 @@ internal sealed class Transfer(StreamSource source, string folder) : INotifyProp
         var slots = source.Live ? RecordingSlots : DownloadSlots;
         bool acquired = false;
         string? recording = null;
+        CommentCapture? capture = null;
         try
         {
             if (_intent != Intent.Run) throw new OperationCanceledException();
@@ -243,7 +254,7 @@ internal sealed class Transfer(StreamSource source, string folder) : INotifyProp
                 string candidate = PartialDownload.NewPath(folder);
                 using (File.Open(candidate, FileMode.CreateNew, FileAccess.Write)) { }
                 recording = candidate;
-                try { await RecordAsync(recording, generation, token); }
+                try { await RecordAsync(recording, generation, token, c=>capture=c); }
                 catch (InvalidDataException) when (source.Live && File.Exists(recording) && new FileInfo(recording).Length > 0)
                 {
                     interrupted = true;
@@ -264,7 +275,10 @@ internal sealed class Transfer(StreamSource source, string folder) : INotifyProp
             _validator = null;
             // Bind the row to the finished file before notifying viewers or players.
             var target = ResourceRecycle.CaptureDownload(path, size);
+            if (capture!=null) CommentArchive.Store(new FileInfo(path),capture.Finish());
             DownloadIndex.Register(path);
+            if (!source.Live && AppState.Settings.ArchiveComments && source.Comments is { } comments)
+                _ = CommentArchive.SaveReplayAsync(path,comments);
             var message = interrupted ? "直播中断，已保存录制片段" : "已保存";
             return new($"{message}  ·  {Size(size)}", 100, path, Saved: target);
         }
@@ -287,6 +301,7 @@ internal sealed class Transfer(StreamSource source, string folder) : INotifyProp
         }
         finally
         {
+            capture?.Dispose();
             if (recording != null)
             {
                 // A failed final rename must never discard an otherwise valid live recording.
@@ -402,7 +417,7 @@ internal sealed class Transfer(StreamSource source, string folder) : INotifyProp
     }
 
     // Remux without transcoding into MPEG-TS. TS is playable after the user ends a recording.
-    private async Task RecordAsync(string path, int generation, CancellationToken token)
+    private async Task RecordAsync(string path, int generation, CancellationToken token, Action<CommentCapture> start)
     {
         using var lease = await MediaHub.AcquireRecorderAsync();
         var engine = lease.Engine;
@@ -428,6 +443,8 @@ internal sealed class Transfer(StreamSource source, string folder) : INotifyProp
                 if (player.State is VLCState.Error or VLCState.Stopped)
                     throw new InvalidDataException("媒体流异常中断，请刷新地址后重试。");
                 var size = File.Exists(path) ? new FileInfo(path).Length : 0;
+                if (size>0 && last==0 && source.Live && AppState.Settings.ArchiveComments && CommentCapture.Key(source) is { } key)
+                    start(new CommentCapture(key));
                 if (size > last) idle.Restart();
                 if (idle.Elapsed > TimeSpan.FromSeconds(45)) throw new InvalidDataException("长时间未收到数据，请重试。");
                 last = size;

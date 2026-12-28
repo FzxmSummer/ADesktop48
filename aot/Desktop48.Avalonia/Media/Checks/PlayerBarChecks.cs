@@ -106,11 +106,16 @@ internal partial class PlayerWindow
         try
         {
             image.CopyPixels(new PixelRect(0,0,width,height), address, stride * height, stride);
+            // Check the themed gradient endpoint. The light theme deliberately ends at opaque white.
+            if (Application.Current?.Resources["PlayerBarEnd"] is not Avalonia.Media.Color expected)
+                throw new InvalidOperationException("Missing transport theme endpoint.");
             for (int y=0; y<height; y++)
             for (int x=0; x<width; x++)
             {
                 int pixel = Marshal.ReadInt32(address, y * stride + x * 4);
-                if ((pixel >>> 24) != 255 || (y == height - 2 && (pixel & 255) > 75))
+                if ((pixel >>> 24) != 255 || y == height-2 &&
+                    (Math.Abs((pixel & 255)-expected.B)>3 || Math.Abs(((pixel>>8)&255)-expected.G)>3 ||
+                     Math.Abs(((pixel>>16)&255)-expected.R)>3))
                     throw new InvalidOperationException($"Transparent or unpainted transport pixel at {x},{y}: {pixel:X8}.");
             }
         }

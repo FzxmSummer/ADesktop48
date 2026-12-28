@@ -6,10 +6,10 @@
 
 <p align="center">在 Windows 桌面看直播、逛成员房间、整理本地收藏。</p>
 <p align="center">
-  <strong>1.0.0-preview.32</strong> · Windows x64 · Avalonia 12.2.2 · .NET 10 Native AOT
+  <strong>1.0.0-preview.38</strong> · Windows x64 · Avalonia 12.2.2 · .NET 10 Native AOT
 </p>
 <p align="center">
-  <a href="#快速开始">快速开始</a> · <a href="aot/README.md">使用手册</a> · <a href="docs/PERFORMANCE.md">性能实测</a> · <a href="aot/ARCHITECTURE.md">源码导览</a> · <a href="#鸣谢">鸣谢</a>
+  <a href="#快速开始">快速开始</a> · <a href="docs/releases/v1.0.0-preview.38.md">本版更新</a> · <a href="aot/README.md">使用手册</a> · <a href="docs/PERFORMANCE.md">性能实测</a> · <a href="aot/ARCHITECTURE.md">源码导览</a> · <a href="#鸣谢">鸣谢</a>
 </p>
 
 ADesktop48 是一个非官方的口袋48桌面客户端，参考 [Desktop48.app](https://github.com/FzxmSummer/Desktop48.app) 的使用体验，以 C# 和 Avalonia 实现。目前提供 Windows x64 版本。语音输出、系统托盘和授权组件使用 Windows 接口。
@@ -26,18 +26,23 @@ ADesktop48 是一个非官方的口袋48桌面客户端，参考 [Desktop48.app]
 
 | 入口 | 常用操作 |
 | --- | --- |
-| 直播 | 浏览成员直播、电台、回放、公演日程与回放、B 站直播。可以在播放器里切换弹幕、全屏和画质。 |
-| 房间 | 置顶多人，回看历史，在气泡内听语音，打开相册或直播分享。红圈表示直播，青绿色耳机表示上麦。打开上麦收听后可切换页面。 |
+| 直播 | 浏览成员直播、电台、回放、公演日程与回放、B 站直播。公演直播可优先使用同场官方 B 站源，播放器跟随日夜主题。 |
+| 房间 | 置顶多人，回看历史，在气泡内听语音，按照片和表情筛选相册，打开直播分享。红圈表示直播，青绿色耳机表示上麦。打开上麦收听后可切换页面。 |
 | 消息 | 查看翻牌问答与回答状态，选择表情，确认方式与费用后提问。 |
 | 成员 | 浏览成员名录、当月生日、个人名片和历届总选。 |
-| 资源与下载 | 从左下角按类型或成员查看本地图片和视频，管理下载、录制和已保存文件。 |
-| 设置 | 切换日夜主题、字体与中英文，调整启动页、缓存和托盘行为。 |
+| 直播互动 | 在口袋成员直播和电台查看聊天室在线人数、本场礼物流水和[实时贡献榜](aot/README.md#直播互动与贡献榜)。 |
+| 资源与下载 | 查看媒体信息、重命名、批量归类或移至回收站，导出原文件、弹幕和 CSV 清单。 |
+| 设置 | 切换日夜主题、字体与中英文，调整启动页、缓存和托盘行为。可独立开启关注提醒、提示音和弹幕保存。 |
 
 公开内容可匿名浏览。房间、互动和部分播放源需要相应平台授权。袋王的消息仍会更新预览，不会出现未读红点或增加未读总数。其他成员和官方账号按原有规则提醒。
 
 ## 快速开始
 
-### 使用已构建版本
+### 安装与更新
+
+[GitHub Releases](https://github.com/FzxmSummer/ADesktop48/releases) 中的 Windows x64 安装包可直接运行。若同一版本提供 EXE 和 MSI，选择一种即可。更新前先从托盘退出旧版，后续请沿用相同格式。两种安装包使用独立的安装目录和卸载项。MSI 的快捷方式名为「ADesktop48 (MSI)」。
+
+### 使用免安装目录
 
 1. 将整个发布目录放在本地。若已有旧版在运行，从其系统托盘菜单选择「退出」。
 2. 双击 `ADesktop48.exe`。请保留同目录的 DLL、辅助程序、`libvlc`、`ffmpeg` 和 `licenses`。
@@ -53,12 +58,14 @@ ADesktop48 是一个非官方的口袋48桌面客户端，参考 [Desktop48.app]
 
 ```powershell
 pwsh -NoProfile -File .\aot\Publish-Avalonia.ps1
-.\release\Avalonia-AOT-preview.32\ADesktop48.exe
+.\release\Avalonia-AOT-preview.38\ADesktop48.exe
 ```
 
 首次构建会从 NuGet 还原依赖，并在本地缺少压缩包时从 [GyanD](https://github.com/GyanD/codexffmpeg/releases/tag/9.1) 下载 FFmpeg 9.1 Essentials。网络受限时，可按[来源和 SHA-256](aot/vendor/FFmpeg-source.txt) 将原包预放在 `aot/vendor/ffmpeg-9.1-essentials_build.7z`。构建脚本验证压缩包和解压文件。应用启动时无需下载 FFmpeg。
 
 开发时可打开 [Desktop48.sln](Desktop48.sln)，或使用 `dotnet build Desktop48.sln -c Release`。参见[模块职责](aot/ARCHITECTURE.md)、[复测指南](aot/README.md)和[测量方法及原始数据](docs/PERFORMANCE.md)。
+
+安装包的构建命令和依赖见[本版更新](docs/releases/v1.0.0-preview.38.md#构建安装包)。
 
 ## 常用快捷键
 
@@ -78,7 +85,7 @@ pwsh -NoProfile -File .\aot\Publish-Avalonia.ps1
 ## 鸣谢
 
 - **[FzxmSummer/Desktop48.app](https://github.com/FzxmSummer/Desktop48.app)** 和原作者 Zack。原版的界面、房间、直播和公演交互为本项目提供了主要参考。[本次参考版本](https://github.com/FzxmSummer/Desktop48.app/tree/d87dd960127ea8ee2646e3103f56f0c97f4159dc)及其 MIT 声明已保留。
-- [Jarvay/desktop48](https://github.com/Jarvay/desktop48)、[yk1z/yaya_msg](https://github.com/yk1z/yaya_msg) 和 [Xenia0922/yaya_msg_mobile](https://github.com/Xenia0922/yaya_msg_mobile) 提供了早期桌面客户端、房间消息和上麦行为的参考。
+- [Jarvay/desktop48](https://github.com/Jarvay/desktop48)、[yk1z/yaya_msg](https://github.com/yk1z/yaya_msg) 和 [Xenia0922/yaya_msg_mobile](https://github.com/Xenia0922/yaya_msg_mobile) 提供了早期桌面客户端、房间消息、上麦、直播聊天室人数与实时互动的参考。
 - [48archive](https://48archive.top/) 提供上游注明的总选资料来源。[JamesnetGroup/navigationbar](https://github.com/JamesnetGroup/navigationbar) 提供导航动效设计参考。
 - 感谢 [Avalonia](https://github.com/AvaloniaUI/Avalonia)、[.NET](https://github.com/dotnet/runtime)、[VideoLAN](https://www.videolan.org/)、[FFmpeg](https://ffmpeg.org/)、[FluentIcons](https://github.com/davidxuang/FluentIcons) 和 [QRCoder](https://github.com/Shane32/QRCoder) 等项目的维护者。
 

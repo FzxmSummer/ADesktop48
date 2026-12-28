@@ -9,6 +9,7 @@ internal sealed record StreamSource(string Title, Uri Address, bool Live, Uri? R
     internal const string Agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/132.0.0.0 Safari/537.36";
     internal Func<CancellationToken,Task<Uri?>>? RenewAddress { get; init; }
     internal Func<bool>? CanReopen { get; init; }
+    internal string? PhotoMember { get; init; }
     internal string? BroadcastKey { get; init; }
     internal long BiliRoom { get; init; }
     internal Broadcast? MemberLive { get; init; }

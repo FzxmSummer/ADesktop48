@@ -113,9 +113,17 @@ internal static class MediaChecks
             Message("""{"messageType":"DISABLE_SPEAK","operator_type":2,"operator_id":"34"}""").Stop != null,
             "管理员操作校验房主并保留嵌套消息的外层身份");
         check(Message("""{"messageType":"DISABLE_SPEAK","operatorType":4}""").Stop == null, "未知操作人不能断开互动");
-        check(Message("""{"messageType":"LIVEUPDATE","liveUpdateInfo":"{\"online\":22}"}""").Online == "22 在线" &&
-            Message("""{"data":{"messageType":"LIVEUPDATE"},"liveUpdateInfo":{"online":22}}""").Online == "22 在线",
-            "解析直播间在线人数");
+        check(LiveChatPanel.ReadOnline(NimWire.Encode((101,0)))==0 &&
+            LiveChatPanel.ReadOnline([1,..NimWire.Encode((7,NimWire.Encode((101,328))))])==328 &&
+            LiveChatPanel.ReadOnline(NimWire.Encode((101,"bad")))==null && LiveChatPanel.ReadOnline([255,255])==null,
+            "Online chat count handles wrapped replies and unknown values");
+        var snapshot=Message("""{"messageType":"LIVEUPDATE","liveUpdateInfo":{"online":3109,"allMoney":"8751","topList":[{"user":{"userId":1,"userName":"甲"},"money":"3200"},{"userId":1},{"user":{"nickname":"乙"}}]}}""");
+        check(snapshot.GiftTotal==8751 && snapshot.Leaders is [{ Name:"甲", Amount:3200 },{ Name:"乙",Amount:null }] &&
+            Message("""{"messageType":"LIVEUPDATE","liveUpdateInfo":{"liveId":"1","allMoney":120,"topList":[]}}""")==default,
+            "Rank order, distinct profiles, optional amounts and broadcast isolation");
+        check(Message("""{"data":{"messageType":"LIVEUPDATE"},"liveUpdateInfo":"{\"allMoney\":0,\"topList\":[]}"}""")
+            is {GiftTotal:0,Leaders.Length:0} && Message("""{"messageType":"LIVEUPDATE","liveUpdateInfo":{"online":333}}""")==default,
+            "Popularity cannot substitute for chat count or gifts, and explicit empty lists clear rankings");
         check(Message("", """{"messageType":"PRESENT_NORMAL","presentInfo":{"presentName":"鲜花","giftNum":2}}""", 100)
             is { Sender: "用户甲", Body: "送出 鲜花 × 2", IsGift: true }, "解析直播礼物播报与礼物标志");
         check(Message("""{"messageType":"GIFT_NORMAL","giftNum":48,"data":{"giftInfo":{"name":"星光"}},"user":{"nickName":"小　雨"}}""")

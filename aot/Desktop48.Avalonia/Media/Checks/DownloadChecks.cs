@@ -80,6 +80,17 @@ internal static class DownloadChecks
                     var bin = Path.Combine(Directory.CreateDirectory(Path.Combine(folder,"test-bin")).FullName, "recycled.bin");
                     var current = ResourceRecycle.CaptureDownload(result,new FileInfo(result).Length);
                     Check(t.SavedTarget != null && current == t.SavedTarget, $"Saved identity {t.SavedTarget != null}, current {current != null}, equal {current == t.SavedTarget}");
+                    Check(CommentArchive.Store(new FileInfo(result),[new(260,"test")]),"Save a comment for the completed transfer");
+                    Check(ResourceRecycle.Rename(current!,"../escape",out _)==RenameStatus.Invalid &&
+                        ResourceRecycle.Rename(current!,"con",out _)==RenameStatus.Invalid && File.Exists(result),
+                        "Rename rejects paths and reserved device names");
+                    var renamed=ResourceRecycle.Rename(current!,"已更名",out var next);
+                    Check(renamed==RenameStatus.Success && next!=null,"Rename a completed file in place: "+renamed);
+                    t.FollowRename(current!,next!);
+                    Check(t.Result==next!.File.FileName && !File.Exists(result) && t.SavedTarget==ResourceRecycle.Inspect(next.File) &&
+                        CommentArchive.Available(new FileInfo(t.Result)) && !File.Exists(CommentArchive.Address(result)),
+                        "Saved identity, transfer playback path and comment archive follow rename");
+                    result=t.Result!;
                     t.RecycleSimulation = path => { log.WriteLine("Authorized test file"); File.Move(path, bin); return true; };
                     Remove(t);
                     Check(File.Exists(bin) && !File.Exists(result) && new FileInfo(Path.Combine(folder,"downloads.jsonl")).Length == 0,

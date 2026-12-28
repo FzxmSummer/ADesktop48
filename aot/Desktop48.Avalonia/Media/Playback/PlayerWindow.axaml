@@ -3,13 +3,13 @@
         xmlns:media="using:Desktop48.Media"
         WindowStartupLocation="CenterScreen" Width="960" Height="680" MinWidth="610" MinHeight="372"
         TransparencyLevelHint="None" TransparencyBackgroundFallback="#FF151520"
-        Background="#FF151520" Foreground="White" FontSize="13"
-        KeyDown="PlayerShortcut" Opened="OnLoaded" Closed="OnClosed" RequestedThemeVariant="Dark">
-    <Grid x:Name="Layout" RowDefinitions="Auto,*" Background="#151520"
-          TextElement.Foreground="#F7F6FF" TextElement.FontFamily="{DynamicResource UiFont}">
+        Background="{DynamicResource Surface}" Foreground="{DynamicResource Ink}" FontSize="13"
+        KeyDown="PlayerShortcut" Opened="OnLoaded" Closed="OnClosed">
+    <Grid x:Name="Layout" RowDefinitions="Auto,*" Background="{DynamicResource Surface}"
+          TextElement.Foreground="{DynamicResource Ink}" TextElement.FontFamily="{DynamicResource UiFont}">
         <Grid.Styles>
             <Style Selector="Button.playTool">
-                <Setter Property="Foreground" Value="#EAEAF8"/>
+                <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Padding" Value="9,0"/>
@@ -19,19 +19,27 @@
                 <Setter Property="Focusable" Value="True"/>
             </Style>
             <Style Selector="Button.playTool:focus-visible /template/ ContentPresenter">
-                <Setter Property="BorderBrush" Value="#F2E8FF"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource SelectedInk}"/>
                 <Setter Property="BorderThickness" Value="2"/>
             </Style>
+            <Style Selector="Button.playTool:disabled /template/ ContentPresenter">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Opacity" Value="0.45"/>
+            </Style>
+            <Style Selector="Button.liveSend:disabled /template/ ContentPresenter">
+                <Setter Property="Background" Value="{DynamicResource Accent}"/>
+                <Setter Property="Opacity" Value="0.45"/>
+            </Style>
             <Style Selector="Button.playTool.on">
-                <Setter Property="Foreground" Value="#D8C7FF"/>
-                <Setter Property="Background" Value="#373050"/>
+                <Setter Property="Foreground" Value="{DynamicResource SelectedInk}"/>
+                <Setter Property="Background" Value="{DynamicResource Soft}"/>
             </Style>
             <Style Selector="Button.playTool:pointerover /template/ ContentPresenter">
-                <Setter Property="Background" Value="#423A62"/>
-                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="Background" Value="{DynamicResource Hover}"/>
+                <Setter Property="Foreground" Value="{DynamicResource SelectedInk}"/>
             </Style>
             <Style Selector="Button.playTool:pressed /template/ ContentPresenter">
-                <Setter Property="Background" Value="#61538C"/>
+                <Setter Property="Background" Value="{DynamicResource Pressed}"/>
             </Style>
             <Style Selector="Button.playTool.hot">
                 <Setter Property="Foreground" Value="White"/>
@@ -43,14 +51,14 @@
                 </Setter>
             </Style>
             <Style Selector="TextBox">
-                <Setter Property="Foreground" Value="#F8F7FF"/>
-                <Setter Property="Background" Value="#2D2D44"/>
-                <Setter Property="BorderBrush" Value="#575575"/>
+                <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                <Setter Property="Background" Value="{DynamicResource ControlFill}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource CardLine}"/>
             </Style>
         </Grid.Styles>
         <Grid x:Name="TopBar" ColumnDefinitions="*,Auto,Auto,Auto" Height="56" Margin="0,0,8,0">
             <Grid x:Name="DragArea" Background="Transparent" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10" Margin="14,0,0,0">
-                <Border x:Name="HostPortrait" Width="34" Height="34" CornerRadius="17" Background="#383052" ClipToBounds="True">
+                <Border x:Name="HostPortrait" Width="34" Height="34" CornerRadius="17" Background="{DynamicResource Soft}" ClipToBounds="True">
                     <Grid>
                         <ContentControl x:Name="TitleIcon" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         <Image x:Name="Avatar" Stretch="UniformToFill"/>
@@ -60,21 +68,31 @@
                     <TextBlock x:Name="BadgeText" Foreground="White" FontSize="11" FontWeight="Bold" Text="{loc:Loc '直播'}"/>
                 </Border>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,6,0" Spacing="3">
-                    <TextBlock x:Name="Heading" FontSize="15" FontWeight="SemiBold" Foreground="#F8F7FF" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="Heading" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis"/>
                     <Grid x:Name="CompactMeta" ColumnDefinitions="Auto,Auto,Auto,*" IsVisible="False" ColumnSpacing="6">
                         <Border Width="6" Height="6" CornerRadius="3" Background="#FF618D" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="1" Text="{Binding #BadgeText.Text}" Foreground="#FF96B6" FontWeight="SemiBold" FontSize="11"/>
-                        <TextBlock Grid.Column="2" Text="{Binding #Clock.Text}" Foreground="#E6E1FD" FontSize="11" FontFamily="Consolas" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="3" Text="{Binding #Popularity.Text}" Foreground="#BBBBCE" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Grid.Column="1" Text="{Binding #BadgeText.Text}" Foreground="{DynamicResource Risk}" FontWeight="SemiBold" FontSize="11"/>
+                        <TextBlock Grid.Column="2" Text="{Binding #Clock.Text}" Foreground="{DynamicResource Ink}" FontSize="11" FontFamily="Consolas" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="3" Text="{Binding #Popularity.Text}" Foreground="{DynamicResource Muted}" FontSize="11" TextTrimming="CharacterEllipsis"/>
                     </Grid>
                 </StackPanel>
             </Grid>
             <StackPanel x:Name="Audience" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6" Margin="0,0,14,0" IsVisible="False">
                 <ContentControl x:Name="AudienceIcon" VerticalAlignment="Center"/>
-                <TextBlock x:Name="Popularity" Foreground="#C3BFD9" FontSize="12" VerticalAlignment="Center"/>
+                <TextBlock x:Name="Popularity" Foreground="{DynamicResource Muted}" FontSize="12" VerticalAlignment="Center"/>
             </StackPanel>
-            <Button x:Name="Pin" Grid.Column="2" Classes="playTool" VerticalAlignment="Center" Click="PinClick"/>
-            <Border Grid.Column="3" x:Name="CaptionHost" BorderBrush="#32313E" BorderThickness="1,0,0,0"
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="Snapshot" Classes="playTool" Click="SnapshotClick"/>
+                <Button x:Name="Mini" Classes="playTool" Click="MiniClick"/>
+                <Button x:Name="Pin" Classes="playTool" Click="PinClick"/>
+            </StackPanel>
+            <Border x:Name="FrameTip" IsVisible="False" Background="{DynamicResource Soft}"
+                    CornerRadius="8" Padding="8,4" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    MaxWidth="152" IsHitTestVisible="False">
+                <TextBlock x:Name="FrameText" Foreground="{DynamicResource SelectedInk}" FontSize="12"
+                           TextTrimming="CharacterEllipsis"/>
+            </Border>
+            <Border Grid.Column="3" x:Name="CaptionHost" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0"
                     Margin="7,0,0,0" Padding="5,0,0,0" VerticalAlignment="Center"/>
         </Grid>
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
@@ -110,15 +128,15 @@
                 <media:BulletCanvas x:Name="Canvas" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False"
                                     IsVisible="False" MaxWidth="430" MaxHeight="285"/>
             </Grid>
-            <Border x:Name="ChatHost" Grid.Column="1" Width="312" Background="#191924" IsVisible="False"
-                    BorderThickness="1,0,0,0" BorderBrush="#2A2A37"/>
+            <Border x:Name="ChatHost" Grid.Column="1" Width="312" Background="{DynamicResource Surface}" IsVisible="False"
+                    BorderThickness="1,0,0,0" BorderBrush="{DynamicResource Line}"/>
         </Grid>
         <Border x:Name="ControlsBar" Grid.Row="1" VerticalAlignment="Bottom"
-                Padding="15,8,15,10" TextElement.Foreground="#F7F6FF">
+                Padding="15,8,15,10" TextElement.Foreground="{DynamicResource Ink}">
           <Border.Background>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                <GradientStop Color="#FF24243A" Offset="0"/>
-                <GradientStop Color="#FF151520" Offset="1"/>
+                <GradientStop Color="{DynamicResource PlayerBarStart}" Offset="0"/>
+                <GradientStop Color="{DynamicResource PlayerBarEnd}" Offset="1"/>
             </LinearGradientBrush>
           </Border.Background>
           <Grid RowDefinitions="Auto,Auto">
@@ -128,7 +146,7 @@
                  desired size and neither captures input nor crosses the video HWND. -->
             <Canvas x:Name="TimelineLayer" IsVisible="False" IsHitTestVisible="False" Margin="0,-6,0,0">
                 <Border x:Name="TimelineMarker" Canvas.Top="23" Height="10" Width="2"
-                        CornerRadius="1" Background="#F2EAFF"/>
+                        CornerRadius="1" Background="{DynamicResource SelectedInk}"/>
                 <Border x:Name="TimelineHint" Height="20" CornerRadius="6" Padding="8,0">
                     <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                         <TextBlock x:Name="TimelineState" FontWeight="SemiBold" Foreground="#F5EDFF"
@@ -144,25 +162,25 @@
                     <Button x:Name="Sound" Classes="playTool" Padding="5,0" Click="MuteClick"/>
                     <Slider x:Name="Volume" Width="83" Maximum="100" Value="65" VerticalAlignment="Center"
                             AutomationProperties.Name="{loc:Loc '音量'}"/>
-                    <TextBlock x:Name="VolumeNumber" IsVisible="False" FontSize="13" Foreground="#CECAE3"
+                    <TextBlock x:Name="VolumeNumber" IsVisible="False" FontSize="13" Foreground="{DynamicResource Muted}"
                                Width="42" VerticalAlignment="Center" TextAlignment="Center"/>
                     <Border x:Name="StatusDot" Background="#F16892" Width="7" Height="7" CornerRadius="4" Margin="11,0,1,0"/>
-                    <TextBlock x:Name="Clock" Foreground="#DEDAF1" Margin="4,0" FontFamily="Consolas" FontSize="14"
+                    <TextBlock x:Name="Clock" Foreground="{DynamicResource Ink}" Margin="4,0" FontFamily="Consolas" FontSize="14"
                                Text="00:00" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="Resolution" Foreground="#C3BEDD" FontSize="12" VerticalAlignment="Center"
+                    <TextBlock x:Name="Resolution" Foreground="{DynamicResource Muted}" FontSize="12" VerticalAlignment="Center"
                                IsVisible="False"/>
                     <Button x:Name="Quality" Classes="playTool" Click="QualityClick" FontSize="12"
-                            IsVisible="False" Background="#393350" Padding="9,0" Height="30"/>
+                            IsVisible="False" Background="{DynamicResource Soft}" Padding="9,0" Height="30"/>
                 </StackPanel>
                 <Grid Grid.Column="1" Margin="5,0" VerticalAlignment="Center" RowDefinitions="Auto,Auto">
                     <DockPanel x:Name="FullInfo" IsVisible="False" HorizontalAlignment="Center">
-                        <Border CornerRadius="6" Background="#3A3156" Padding="7,3" Margin="0,0,9,0">
-                            <TextBlock FontWeight="SemiBold" Foreground="#DCCBFF" Text="{Binding #BadgeText.Text}" FontSize="12"/>
+                        <Border CornerRadius="6" Background="{DynamicResource Soft}" Padding="7,3" Margin="0,0,9,0">
+                            <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource SelectedInk}" Text="{Binding #BadgeText.Text}" FontSize="12"/>
                         </Border>
                         <TextBlock Text="{Binding #Heading.Text}" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" FontSize="15" FontWeight="SemiBold"/>
                     </DockPanel>
-                    <TextBlock x:Name="Status" Grid.Row="1" Foreground="#C7C3DE" FontSize="12"
+                    <TextBlock x:Name="Status" Grid.Row="1" Foreground="{DynamicResource Muted}" FontSize="12"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </Grid>
                 <StackPanel x:Name="TransportRight" Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
@@ -171,7 +189,7 @@
                     <Button x:Name="Options" Classes="playTool" IsVisible="False" Padding="4,0"/>
                     <Button x:Name="ChatToggle" Classes="playTool" IsVisible="False" Click="ToggleChat"/>
                     <Button x:Name="Save" Classes="playTool" Click="SaveClick"/>
-                    <Border x:Name="TransportDivider" Background="#373643" Width="1" Height="17" Margin="5,0"/>
+                    <Border x:Name="TransportDivider" Background="{DynamicResource Line}" Width="1" Height="17" Margin="5,0"/>
                     <Button x:Name="Screen" Classes="playTool" Padding="5,0" Click="ScreenClick"/>
                 </StackPanel>
             </Grid>

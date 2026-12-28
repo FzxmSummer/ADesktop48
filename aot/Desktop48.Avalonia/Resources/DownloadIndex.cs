@@ -7,6 +7,7 @@ namespace Desktop48;
 internal enum FileKind { Photo, Video, Audio }
 internal sealed record SavedMedia(string FileName, FileKind Kind, string Member, long Bytes, DateTime Date)
 {
+    internal bool HasComments { get; init; }
     internal string Title => DownloadIndex.Caption(FileName);
     internal string Category => Member.Length == 0 ? Appearance.English ? "Unsorted" : "未分类" : Member;
     internal string Size => Bytes >= 1048576 ? $"{Bytes / 1048576d:N1} MB" : $"{Math.Max(1, Bytes / 1024d):N0} KB";
@@ -76,7 +77,7 @@ internal static partial class DownloadIndex
         return Clean(folder ?? "");
     }
 
-    private static string Clean(string name)
+    internal static string Clean(string name)
     {
         string value = TeamPrefix().Replace(name.Trim(), "").Trim();
         return value.Length is 0 or > 36 || value.Any(char.IsControl) || value.ToLowerInvariant() is
@@ -105,6 +106,28 @@ internal static partial class DownloadIndex
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
     }
 
+    internal static int RegisterGroup(SavedMedia[] files,string member)
+    {
+        int count=0;
+        try
+        {
+            lock (Sync)
+            {
+                Directory.CreateDirectory(AppState.DataFolder);
+                using var writer=File.AppendText(Index);
+                foreach (var file in files)
+                {
+                    var source=new FileInfo(file.FileName);
+                    if (!Local(source.FullName) || !source.Exists || source.Length!=file.Bytes || source.LastWriteTime!=file.Date) continue;
+                    writer.WriteLine(JsonSerializer.Serialize(new SavedLocation(source.FullName,Clean(member)),LocationJson.Default.SavedLocation));
+                    count++;
+                }
+            }
+            return count;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return 0; }
+    }
+
     private static SavedLocation? Parse(string line)
     {
         if (line.Length > 200_000) return null;
@@ -120,23 +143,35 @@ internal static partial class DownloadIndex
 
     // Remove all historical overrides, preserving unrelated and even malformed lines.
     // A failed metadata update must never trigger another Shell operation.
-    internal static bool Forget(string path)
+    internal static bool ForgetMany(IEnumerable<string> paths)
     {
         try
         {
             lock (Sync)
             {
-                if (!File.Exists(Index) || File.Exists(path)) return true;
+                var removed = paths.Where(p => !File.Exists(p)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                if (removed.Count == 0) return true;
+                bool complete=true;
+                foreach (var path in removed)
+                {
+                    try { Media.CommentArchive.Forget(path); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { complete=false; }
+                }
+                if (!File.Exists(Index)) return complete;
                 var entries = File.ReadAllLines(Index);
-                bool Matches(string line) => string.Equals(Parse(line)?.FileName, path, StringComparison.OrdinalIgnoreCase);
+                bool Matches(string line) => Parse(line) is { } entry && removed.Contains(entry.FileName);
                 var kept = entries.Where(line => !Matches(line)).ToArray();
-                if (kept.Length == entries.Length) return true;
+                if (kept.Length == entries.Length) return complete;
                 string tmp = Index + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                using (var output = new StreamWriter(new FileStream(tmp, FileMode.CreateNew, FileAccess.Write)))
-                    foreach (var line in kept) output.WriteLine(line);
-                File.Move(tmp, Index, true);
+                try
+                {
+                    using (var output = new StreamWriter(new FileStream(tmp, FileMode.CreateNew, FileAccess.Write)))
+                        foreach (var line in kept) output.WriteLine(line);
+                    File.Move(tmp, Index, true);
+                }
+                finally { File.Delete(tmp); }
+                return complete;
             }
-            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
     }
@@ -158,6 +193,7 @@ internal static partial class DownloadIndex
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
 
+        bool hasArchives=Media.CommentArchive.Exists;
         void Add(FileInfo file, string? folder)
         {
             token.ThrowIfCancellationRequested();
@@ -167,7 +203,8 @@ internal static partial class DownloadIndex
                 if (Classify(path) is not { } type || found.ContainsKey(path) || !file.Exists ||
                     (file.Attributes & skip) != 0 || file.Length == 0) return;
                 string member = known.TryGetValue(path, out var saved) ? saved : MemberOf(path, folder);
-                found.Add(path, new(path, type, member, file.Length, file.LastWriteTime));
+                found.Add(path, new(path, type, member, file.Length, file.LastWriteTime)
+                    { HasComments=hasArchives && type!=FileKind.Photo && Media.CommentArchive.Available(file) });
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }

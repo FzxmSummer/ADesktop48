@@ -88,6 +88,8 @@ public static class MediaHub
         Transfers.FirstOrDefault(t=>t.Active && t.Source.Live &&
             (key!=null && key==t.Source.BroadcastKey || address!=null && address==t.Source.Address));
 
+    internal static bool Fullscreen => Players.Any(p=>p.IsVisible && p.WindowState==WindowState.FullScreen);
+    internal static bool Watching(string key) => Players.Any(p => p.Source.BroadcastKey == key);
     public static bool HasActiveTasks => Transfers.Any(x => x.Active);
     internal static event Action? ActivityChanged;
 
@@ -128,11 +130,11 @@ public static class MediaHub
 
     internal static void Play(string title, string url, string? cover = null, string? referer = null, bool live = false,
         string? comments = null, bool preferHighQuality = false, Func<CancellationToken,Task<Uri?>>? renew = null, Func<bool>? canReopen = null,string? broadcastKey=null,
-        long biliRoom=0, Broadcast? show=null)
+        long biliRoom=0, Broadcast? show=null,string? photoMember=null)
     {
         if (StreamSource.FromNetwork(title, url, referer, live, cover) is { } source)
             OpenPlayer(source with { Comments = source.Live ? null : ReplayComments.TrustedAddress(comments),
-                BroadcastKey=broadcastKey, BiliRoom=biliRoom, Show=show, PreferHighQuality = preferHighQuality, RenewAddress = renew, CanReopen = canReopen });
+                PhotoMember=photoMember, BroadcastKey=broadcastKey, BiliRoom=biliRoom, Show=show, PreferHighQuality = preferHighQuality, RenewAddress = renew, CanReopen = canReopen });
     }
 
     public static void PlayLocal(string file)

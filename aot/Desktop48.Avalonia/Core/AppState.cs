@@ -12,6 +12,13 @@ public sealed class Preferences
     public List<string> ResourceFolders { get; set; } = [];
     public bool AutoRefresh { get; set; } = true;
     public bool ShowRoomDetails { get; set; } = true;
+    public bool FollowAlerts { get; set; }
+    public bool AlertVideo { get; set; } = true;
+    public bool AlertRadio { get; set; } = true;
+    public bool AlertMic { get; set; } = true;
+    public bool AlertSound { get; set; }
+    public bool PreferBiliStage { get; set; }
+    public bool ArchiveComments { get; set; }
     public bool Compact { get; set; }
     public string Home { get; set; } = "Live";
     public double Width { get; set; } = 1312;

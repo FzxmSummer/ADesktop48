@@ -10,9 +10,10 @@ namespace Desktop48;
 
 internal sealed partial class ResourcesView
 {
-    private static string TotalSize(SavedMedia[] items)
+    private static string TotalSize(SavedMedia[] items) => SizeLabel(items.Sum(f=>f.Bytes));
+
+    private static string SizeLabel(long bytes)
     {
-        long bytes = items.Sum(f=>f.Bytes);
         return bytes switch
         {
             >= 1073741824 => $"{bytes/1073741824d:N2} GB",
@@ -54,12 +55,13 @@ internal sealed partial class ResourcesView
             Background=Soft, Child=photo ? LocalPhotos.Thumbnail(file.FileName) :
                 video ? LocalPhotos.Thumbnail(file.FileName,file) : Symbol(Glyph.MusicNote2,23,Accent,true) };
         var format = Path.GetExtension(file.FileName).TrimStart('.').ToUpperInvariant();
-        var title = Column(Label(file.Title,14,Ink,true),Label($"{file.Category}   ·   {format}   ·   {file.Size}",12,Muted));
+        var title = Column(Label(file.Title,14,Ink,true),Label($"{CommentTag(file)}{file.Category}   ·   {format}   ·   {file.Size}",12,Muted));
         var action = Row("Auto,*,Auto,Auto",art,title,Label($"{file.Date:yyyy-MM-dd  HH:mm}",12,Muted),
             Symbol(photo ? Glyph.Image : Glyph.Play,18,Accent,true));
         action.ColumnSpacing=14;
         var open=Tile(action,()=>Open(file));
         open.Name="OpenResource";
+        BindDetails(open,file);
         open.Padding=new Thickness(7);
         open.BorderThickness=default;
         ToolTip.SetTip(open,file.FileName);
@@ -67,9 +69,9 @@ internal sealed partial class ResourcesView
         var details = Tool(Glyph.MoreHorizontal,T("文件详情与分类","Details and group"),()=>Details(file));
         details.Name="ResourceDetails";
         details.BorderThickness=default;
-        var row = Row("*,Auto,Auto",open,details,DeleteButton(file));
+        var row = Selecting ? Row("*,Auto",open,Tick(file)) : Row("*,Auto,Auto",open,details,DeleteButton(file));
         row.ColumnSpacing=3;
         return new Border { Child=row, BorderThickness=new Thickness(0,0,0,1), BorderBrush=DividerBrush,
-            Padding=new Thickness(0,0,7,4) };
+            Padding=new Thickness(0,0,ScrollInset,4) };
     }
 }

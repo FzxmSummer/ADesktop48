@@ -84,7 +84,7 @@ internal sealed class FeedCard : Control, ICustomHitTest
         title = Text(item.Title, item.IsShow ? 16 : 15, Ink, true);
         host = item.IsShow ? Text(item.Host.Length > 0 && item.Host != item.Title ? item.Host : item.Group, 13, Muted)
             : Text(item.Host, 13, Brushes.White, true);
-        caption = Text(Appearance.English ? item.Caption.Replace(" 人气", " views") : item.Caption, 11.5,
+        caption = Text(Appearance.English ? item.Caption.Replace(" 人气", " popularity") : item.Caption, 11.5,
             item.IsShow ? Muted : Brushes.White);
         date = Text(item.Date, item.IsShow ? 13 : 12, item.IsShow ? Accent : Muted, item.IsShow);
         play = new CardButton(null);

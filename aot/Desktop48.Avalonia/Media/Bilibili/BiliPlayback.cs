@@ -177,6 +177,34 @@ internal sealed class BiliPlayback
         return new BiliPlayback(account,generation,room,routes);
     }
 
+    internal static async Task<StreamSource?> TryStageAsync(Broadcast stage,BiliAccount account,CancellationToken ct)
+    {
+        if (!stage.IsShow || !stage.IsLive || stage.Scheduled) return null;
+        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        int version=account.SessionGeneration;
+        try
+        {
+            long id=await BiliView.FindStage(stage,timeout.Token,waitForStart:false);
+            if (id==0 || version!=account.SessionGeneration) return null;
+            var urls=await BiliLiveApi.RoutesAsync(id,account,timeout.Token);
+            timeout.Token.ThrowIfCancellationRequested();
+            if (version!=account.SessionGeneration || urls.Length==0) return null;
+            var room=new BiliView.Room(id,stage.FullTitle,Images.Normalize(stage.Cover),"",true);
+            var playback=new BiliPlayback(account,version,room,urls);
+            return new StreamSource(stage.FullTitle,urls[0],true,new Uri(room.Link),room.Cover)
+            {
+                BroadcastKey=stage.RecordingKey,BiliRoom=id,RenewAddress=playback.RenewAsync,
+                CanReopen=()=>version==account.SessionGeneration
+            };
+        }
+        catch (Exception e) when (e is IOException or HttpRequestException or OperationCanceledException or JsonException)
+        {
+            ct.ThrowIfCancellationRequested();
+            return null;
+        }
+    }
+
     internal void Play()
     {
         if (!Room.Live || routes.Length == 0 || account.SessionGeneration != generation) return;

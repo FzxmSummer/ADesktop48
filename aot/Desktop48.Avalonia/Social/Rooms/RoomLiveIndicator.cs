@@ -33,6 +33,7 @@ internal sealed class RoomLiveIndicator : Grid
     private RoomsView? owner;
     private Rect? viewport;
     private Border? rim, wave;
+    private CompositionVisual? animatedRing, animatedPulse;
     internal bool Running { get; private set; }
 
     public RoomLiveIndicator()
@@ -51,11 +52,13 @@ internal sealed class RoomLiveIndicator : Grid
             viewport=null;
             Stop();
         };
+        Loaded += (_,_) => Queue();
+        SizeChanged += (_,_) => Sync();
         EffectiveViewportChanged += (_,e) => { viewport=e.EffectiveViewport; Sync(); };
         PropertyChanged += (_,e) =>
         {
-            if (e.Property!=IsVisibleProperty) return;
-            if (!IsVisible) Stop();
+            if (e.Property!=IsVisibleProperty && e.Property.Name!="IsEffectivelyVisible") return;
+            if (!IsVisible || !IsEffectivelyVisible) { viewport=null; Stop(); }
             else Queue();
         };
     }
@@ -116,16 +119,23 @@ internal sealed class RoomLiveIndicator : Grid
         };
     }
 
-    internal void Sync()
+    internal void Sync() => ApplyMotion(owner?.CanAnimateLive==true && IsEffectivelyVisible && MainWindow.MotionAllowed());
+
+    internal void ApplyMotion(bool enabled)
     {
-        if (owner?.CanAnimateLive!=true || !IsEffectivelyVisible || rim==null || wave==null ||
-            viewport is not { } clip || !clip.Intersects(new Rect(Bounds.Size)) || !MainWindow.MotionAllowed())
+        if (!enabled || !IsEffectivelyVisible || rim==null || wave==null ||
+            Bounds.Width<=0 || Bounds.Height<=0 || !OnScreen())
         {
             Stop();
             return;
         }
-        if (Running || ElementComposition.GetElementVisual(rim) is not { } ring ||
-            ElementComposition.GetElementVisual(wave) is not { } pulse) return;
+        var ring=ElementComposition.GetElementVisual(rim);
+        var pulse=ElementComposition.GetElementVisual(wave);
+        if (Running && ring==animatedRing && pulse==animatedPulse) return;
+        Stop();
+        if (ring==null || pulse==null) return;
+        animatedRing=ring;
+        animatedPulse=pulse;
         var glow = ring.Compositor.CreateScalarKeyFrameAnimation();
         glow.InsertKeyFrame(0,.58f);
         glow.InsertKeyFrame(.28f,1,Ease);
@@ -150,21 +160,31 @@ internal sealed class RoomLiveIndicator : Grid
         Running=true;
     }
 
+    private bool OnScreen()
+    {
+        if (viewport is { } clip && clip.Intersects(new Rect(Bounds.Size))) return true;
+        // A cached page or recycled row may reappear with the same viewport and no new event.
+        var scroll=this.FindAncestorOfType<ScrollViewer>();
+        return scroll!=null && this.TranslatePoint(default,scroll) is { } origin &&
+            new Rect(origin,Bounds.Size).Intersects(new Rect(scroll.Bounds.Size));
+    }
+
     private void Stop()
     {
         if (!Running) return;
         Running=false;
-        if (rim!=null && ElementComposition.GetElementVisual(rim) is { } ring)
+        if (animatedRing is { } ring && rim!=null && ElementComposition.GetElementVisual(rim)==ring)
         {
             ring.StopAnimation(nameof(CompositionVisual.Opacity));
             ring.Opacity=1;
         }
-        if (wave!=null && ElementComposition.GetElementVisual(wave) is { } pulse)
+        if (animatedPulse is { } pulse && wave!=null && ElementComposition.GetElementVisual(wave)==pulse)
         {
             pulse.StopAnimation(nameof(CompositionVisual.Scale));
             pulse.StopAnimation(nameof(CompositionVisual.Opacity));
             pulse.Scale=new Vector3D(1,1,1);
             pulse.Opacity=0;
         }
+        animatedRing=animatedPulse=null;
     }
 }

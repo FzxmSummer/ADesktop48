@@ -223,11 +223,11 @@ public partial class RoomsView
         }
         string picture = Renew(old.Picture,fresh.Picture);
         string play = fresh.HasVideo ? Renew(old.PlayUrl,fresh.PlayUrl) : old.PlayUrl;
-        if (picture == old.Picture && play == old.PlayUrl && old.Share == fresh.Share) return null;
+        if (picture == old.Picture && play == old.PlayUrl && old.Share == fresh.Share && (old.IsSticker || !fresh.IsSticker)) return null;
         return old with
         {
             Picture = picture, PlayUrl = play, PlayLabel = fresh.PlayLabel, Share = fresh.Share, Quote = fresh.Quote,
-            MissingPhoto = false, MissingVideo = false,
+            MissingPhoto = false, MissingVideo = false, IsSticker=old.IsSticker || fresh.IsSticker,
             Body = old.HasAttachment ? old.Body : fresh.Body,
             ImageWidth = old.HasAttachment ? old.ImageWidth : fresh.ImageWidth,
             ImageHeight = old.HasAttachment ? old.ImageHeight : fresh.ImageHeight,

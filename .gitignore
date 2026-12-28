@@ -11,8 +11,12 @@ release/
 *.zip
 *.log
 /output/
-# Historical preview.18 installer is outside the maintained source tree.
-/installer/
+# Track only packaging sources. Leave signed binaries, credentials and caches local.
+/installer/*
+!/installer/*.ps1
+!/installer/*.py
+!/installer/*.iss
+!/installer/安装说明.txt
 __pycache__/
 *.py[cod]
 *.7z

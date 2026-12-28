@@ -627,11 +627,10 @@
                                                     <TextBlock x:Name="DownloadLabel" Text="{loc:Loc '下载'}" FontSize="11"/>
                                                 </StackPanel>
                                             </Button>
-                                            <Button DockPanel.Dock="Right" x:Name="SmallFilter" Classes="galleryAction" Click="ToggleSmall"
-                                                    ToolTip.Tip="{loc:Loc '隐藏短边小于 240 像素的小图'}">
+                                            <Button DockPanel.Dock="Right" x:Name="SmallFilter" Classes="galleryAction">
                                                 <StackPanel Orientation="Horizontal" Spacing="3">
                                                     <fi:FluentIcon Icon="Filter" FontSize="13" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{loc:Loc '小图'}" FontSize="11"/>
+                                                    <TextBlock x:Name="AlbumFilterLabel" FontSize="11"/>
                                                 </StackPanel>
                                             </Button>
                                             <TextBlock x:Name="GalleryTitle" Text="{loc:Loc '相册'}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"

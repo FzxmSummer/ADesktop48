@@ -80,9 +80,11 @@ public sealed partial class SettingsView : UserControl
             Section(Glyph.PersonCircle, Ui.L("口袋48 账号"), account, login), GiftSendingOptions())));
         body.Children.Add(SettingsBlock(Text("直播与性能", "Live and performance"), Group(
             CommentOptions(),
+            StageSourceOptions(),
             Section(Glyph.Live, Ui.L("直播列表"), Label(Text("前台每 45 秒刷新，无人开播时每 120 秒检查一次。", "Refresh every 45 seconds in the foreground, or 120 seconds when idle."), 13, Muted), refresh, compact),
             Section(Glyph.Desktop, Ui.L("界面渲染"), Label(Ui.L("默认降低启动开销。高分屏可开启 GPU 加速，重启后生效，不影响视频解码。"), 13, Muted), gpu))));
 
+        body.Children.Add(SettingsBlock(Text("关注提醒", "Follow alerts"), AlertOptions()));
         clear = Tool(Glyph.Delete, Ui.L("清理缓存"), () => InspectCache(true), true);
         ToolTip.SetTip(path, AppState.DownloadFolder);
         var data = Tool(Glyph.OpenFolder, Ui.L("本地数据"), () => AppState.OpenFolder(AppState.DataFolder), true);
@@ -90,6 +92,7 @@ public sealed partial class SettingsView : UserControl
             Section(Glyph.Folder, Ui.L("下载与录制"), path,
                 ActionButton(Ui.L("打开目录"), () => AppState.OpenFolder(AppState.DownloadFolder)),
                 ActionButton(Ui.L("更改目录"), ChooseFolder), ActionButton(Ui.L("查看任务"), MediaHub.ShowTasks)),
+            ArchiveOptions(),
             FfmpegOptions(),
             Section(Glyph.ImageStack, Ui.L("缩略图缓存"), Label(Ui.L("清理后保留账号、收藏和下载文件"), 13, Muted), cache, clear),
             Section(Glyph.Desktop, Ui.L("本地数据"), Label(Text("访问应用数据目录或播放本地文件。", "Open the app data folder or play a local file."), 13, Muted),

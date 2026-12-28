@@ -47,10 +47,13 @@ public sealed partial class SettingsView
         Padding = new Thickness(10, 4), Background = Soft, VerticalAlignment = VerticalAlignment.Center
     };
 
-    private Grid SettingsLayout(Control preferences)
+    private Grid SettingsLayout(StackPanel preferences)
     {
         var page = new ScrollViewer { Name = "PreferencesScroll", Content = preferences,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        var navigation=SectionNavigation(preferences,page);
+        var general=Row("Auto,*",navigation,page);
+        general.ColumnSpacing=13;
         var about = new ScrollViewer { Name = "AboutScroll", IsVisible = false,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         var options = new Button { Name = "PreferencesTab" };
@@ -76,7 +79,7 @@ public sealed partial class SettingsView
         void Show(bool selected)
         {
             if (selected) about.Content ??= BuildAbout();
-            page.IsVisible = !selected;
+            general.IsVisible=page.IsVisible = !selected;
             about.IsVisible = selected;
             SetTab(options, preferencesLabel, Glyph.Options, !selected);
             SetTab(details, aboutLabel, Glyph.Info, selected);
@@ -91,7 +94,7 @@ public sealed partial class SettingsView
             tab.Padding = new Thickness(14, 8);
         }
         Show(false);
-        var root = Rows("Auto,*", header, new Grid { Children = { page, about } });
+        var root = Rows("Auto,*", header, new Grid { Children = { general, about } });
         root.RowSpacing = 14;
         root.MaxWidth = 1120;
         return root;

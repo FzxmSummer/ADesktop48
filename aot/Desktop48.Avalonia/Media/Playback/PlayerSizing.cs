@@ -157,6 +157,7 @@ internal partial class PlayerWindow
 
     private void AdjustSidebar(bool open)
     {
+        if (_mini!=null) { MiniSidebar(open); return; }
         if (!Source.Live || _closed || !IsVisible || open == ChatHost.IsVisible) return;
         if (WindowState != WindowState.Normal || Placement() is not { } screen)
         {

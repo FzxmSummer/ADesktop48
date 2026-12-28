@@ -159,6 +159,8 @@ public partial class RoomsView
             if (ct.IsCancellationRequested || !SameSession || (sidebar && active?.UserId==id)) return;
             bool online=channel!=null && await RoomMic.QueryAsync(channel,id,ct)!=null;
             if (ct.IsCancellationRequested || !SameSession || !mounted) return;
+            if (channel != null && (sidebar || (signal == micSignal && SameChannel(room,channel))))
+                FollowAlerts.RoomSample(id, channel, online);
             var result=new MicStatus(channel,online,Environment.TickCount64);
             if (sidebar)
             {

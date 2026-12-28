@@ -1,0 +1,29 @@
+﻿ADesktop48   1.0.0-preview.38   ·   Windows x64
+
+启动
+双击桌面或开始菜单中的「ADesktop48」。
+关闭主窗口默认会收起到托盘。需要彻底关闭时，右键托盘里的 48 图标，选择「退出」。
+如果电脑上还开着旧版，请先从托盘退出旧版，再打开新版。
+
+运行环境
+主程序已通过 .NET 10 Native AOT 编译，随程序包含所需运行环境，无需安装 .NET SDK。
+房间语音使用 Windows 原生音频组件。视频播放使用随附的 LibVLC。
+只有丝瓜网页登录需要 Microsoft Edge WebView2，安装应用时无需安装此运行时。
+应用可以离线安装。访问直播、聊天、登录等在线功能时仍需要网络。
+
+FFmpeg
+安装包内置 FFmpeg 和 FFprobe 9.1，首次使用无需联网下载工具，也无需修改 PATH。
+工具位于安装目录下的 ffmpeg\9.1 文件夹。如果文件缺失或损坏，退出程序后重新运行安装包即可修复。
+安装和修复都会保留原有的 ffmpeg\ffmpeg.exe。
+
+更新和卸载
+先彻底退出程序，再运行新版安装包即可覆盖安装。
+如需卸载，请在 Windows 设置的「应用」列表中选择「ADesktop48」。
+卸载保留个人设置、下载的媒体和用户数据目录内的工具。
+
+开源许可
+项目主页 https://github.com/FzxmSummer/ADesktop48
+原版项目 https://github.com/FzxmSummer/Desktop48.app
+原版与随附组件的许可文件见 LICENSE.txt 和 licenses 文件夹。
+FFmpeg 工具使用 Gyan.dev 的 Essentials 9.1 构建，许可和构建信息见 ffmpeg\9.1\LICENSE.txt 和 README.txt。
+安装程序使用 Inno Setup 制作。https://jrsoftware.org/
